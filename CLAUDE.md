@@ -2,6 +2,18 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Constitution
+
+A constitution do projeto está em [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
+e é **inegociável**: leia-a antes de planejar ou implementar qualquer mudança e siga suas regras de
+stack, convenções, estrutura de pastas e responsabilidades dos agentes.
+
+- Componentes: backend (`backend/`) + frontend (`frontend/`, hoje ainda em `admin/` — `TODO(estrutura)`) + mobile (`mobile/`); APIs externas via submodules somente leitura
+- Agentes: `dotnet-developer` → `backend/`; `react-developer` → `frontend/`; `dotnet-mobile-developer` → `mobile/`; `qa-developer` → testes; `ux-designer` → design; `devops-engineer` → infra/deploy (Kubernetes); `analyst` → `docs/`
+- Alterações na constitution só via `/speckit.constitution` (ou `/generate-constitution`).
+- Commits com prefixo `fix:` por padrão (GitVersion); outro prefixo (`feat:`, `major:`...) só quando o
+  usuário pedir.
+
 ## Critical Rule: Submodules Are Read-Only
 
 **NEVER modify, edit, or write files inside submodule directories.** These are independent git repositories. If a task requires changes in a submodule, STOP and tell the user which files need changing and why, so they can do it in a dedicated session.
@@ -92,10 +104,14 @@ The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
 ## Versioning
 
 GitVersion with ContinuousDelivery mode. Commit message prefixes control version bumps:
-- `major:` or `breaking:` → major bump
-- `feat:` or `feature:` → minor bump
-- `fix:` or `patch:` → patch bump
+- `major:` / `breaking:` or any type with `!` (e.g. `feat(api)!:`) → major bump
+- `feat:` / `feature:` / `minor:` → minor bump
+- `fix:` / `patch:` → patch bump (project default)
+- Optional scope in parentheses: `fix(admin): ...`
 - `+semver: skip` → no bump
+
+Every push to `main` runs **Version and Tag** (creates tag `vX.Y.Z`) and then **Create Release**
+(a GitHub Release for every new version — patch, minor or major).
 
 ## Environment
 

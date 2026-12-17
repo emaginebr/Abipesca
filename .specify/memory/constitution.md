@@ -1,0 +1,432 @@
+<!--
+Sync Impact Report
+- Version change: (template não preenchido) → 1.0.0
+- Princípios definidos (antes: placeholders [PRINCIPLE_1..5_NAME]):
+  I. Submodules Somente Leitura (NÃO NEGOCIÁVEL)
+  II. Skills Obrigatórias
+  III. Estrutura do Repositório por Componente
+  IV. Responsabilidades dos Agentes
+  V. Regras Gerais: Segurança, Docker, Versionamento e Commits
+- Seções adicionadas: Backend (`backend/`), Frontend (`frontend/`), Mobile (`mobile/`),
+  Infraestrutura e Deploy, Governança (preenchida)
+- Seções removidas: [SECTION_2_NAME], [SECTION_3_NAME] (substituídas pelas seções de componentes)
+- Templates:
+  ✅ .specify/templates/plan-template.md (Constitution Check com gates do Abipesca + nota de estrutura)
+  ✅ .specify/templates/spec-template.md (sem mudanças necessárias)
+  ✅ .specify/templates/tasks-template.md (sem mudanças necessárias; caminhos vêm do plan)
+  ⚠ .specify/templates/commands/*.md (diretório inexistente — nada a verificar)
+- TODOs adiados: TODO(auth) — migrar NAuth → dotnet-auth; TODO(estrutura) — renomear admin/ →
+  frontend/, alinhar casing de contexts/, criar backend/
+-->
+# Abipesca Constitution
+
+> Padrões obrigatórios de stack tecnológica, convenções de código, arquitetura, estrutura de pastas e
+> responsabilidades dos agentes que devem ser seguidos por todos os contribuidores (pessoas e agentes).
+
+## Core Principles
+
+### I. Submodules Somente Leitura (NÃO NEGOCIÁVEL)
+
+O Abipesca consome APIs e bibliotecas de projetos independentes, incluídos como **git submodules**:
+
+| Submodule | O que fornece | Status |
+|---|---|---|
+| `NAuth/` | API de autenticação, usuários e roles (`nauth-api`) | **Legado** — mantido até `TODO(auth)` |
+| `nauth-react/` | Componentes React de autenticação (pacote `nauth-react`) | **Legado** — acompanha o NAuth |
+| `NNews/` | API de CMS: artigos, categorias, tags (`nnews-api`) | Ativo |
+| `nnews-react/` | Componentes/hooks React do NNews (pacote `nnews-react`) | Ativo |
+| `BazzucaMedia/` | API de redes sociais: clientes, posts, calendário (`bazzuca-api`) e `BazzucaMedia/bazzuca-react` | Ativo |
+| `zTools/` | API utilitária: e-mail, ChatGPT, arquivos S3 (`ztools-api`) | **Legado** — não usar em funcionalidades novas |
+
+- **NUNCA** modificar, editar ou escrever arquivos dentro dos submodules. Se uma tarefa exigir mudança
+  num submodule, o agente DEVE parar e informar ao usuário quais arquivos precisam mudar e por quê,
+  para que a alteração seja feita numa sessão dedicada ao submodule. Esta regra não tem exceção.
+- Toda comunicação com redes sociais usa o **BazzucaMedia** (backend `BazzucaMedia/` e pacote npm
+  `bazzuca-react`). Tudo referente a acessar redes sociais DEVE ser desenvolvido no BazzucaMedia, não
+  neste projeto.
+- Funcionalidade nova que não pertence a nenhum submodule vai para o **backend próprio** (`backend/`).
+- **NÃO** adicionar novas dependências do NAuth ou do zTools além das já existentes.
+- `TODO(auth)`: migrar a autenticação de usuários do NAuth (legado) para o padrão `dotnet-auth` no
+  backend próprio, com plano de migração de usuários e do frontend/mobile.
+
+---
+
+**Racional**: os submodules são repositórios independentes com ciclo de vida próprio;
+alterá-los a partir do Abipesca quebra a rastreabilidade e as versões publicadas.
+
+### II. Skills Obrigatórias
+
+Para implementação de novas entidades e funcionalidades, as seguintes skills **DEVEM** ser utilizadas:
+
+| Skill | Quando usar | Invocação |
+|---|---|---|
+| **dotnet-architecture** | Criar/modificar entidades, services, repositories, DTOs, migrations, DI no backend | `/dotnet-architecture` |
+| **dotnet-auth** | Autenticação própria de usuários no backend — **somente** ao executar a migração `TODO(auth)` | `/dotnet-auth` |
+| **nauth-guide** | Manter a integração existente com o NAuth (legado) enquanto `TODO(auth)` estiver aberto | `/nauth-guide` |
+| **ztools-guide** | Manter a integração existente com o zTools (legado); **não** usar em funcionalidades novas | `/ztools-guide` |
+| **react-architecture** | Criar Types, Service, Context, Hook e registrar Provider no frontend | `/react-architecture` |
+| **maui-architecture** | Criar/modificar Models SQLite, AutoMapper profiles, ViewModels, Pages XAML, Shell e DI no `MauiProgram.cs` | `/maui-architecture` |
+| **k8s-deploy** | Configurar e operar o deploy no cluster Kubernetes | `/k8s-deploy` |
+
+**NÃO** reimplemente esses padrões manualmente — siga as skills.
+
+### III. Estrutura do Repositório por Componente
+
+O projeto é dividido em componentes, **cada um na sua pasta**. Nenhum código de um componente pode
+ficar fora da sua pasta, e a raiz contém só arquivos de repositório, documentação, infraestrutura e os
+submodules.
+
+```text
+/
+├── backend/              # API .NET própria (dotnet-developer)
+├── frontend/             # aplicação web React — painel admin (react-developer)
+├── mobile/               # app .NET MAUI (dotnet-mobile-developer)
+├── NAuth/ NNews/ zTools/ BazzucaMedia/ nauth-react/ nnews-react/   # submodules (somente leitura)
+├── docker/               # Dockerfile do nginx, scripts/migrations do postgres (devops-engineer)
+├── docker-compose.yml    # stack local (devops-engineer)
+├── design/               # assets e materiais de design (ux-designer)
+├── docs/                 # documentação (analyst)
+├── deploy/k8s/           # manifestos Kubernetes (devops-engineer)
+└── .github/workflows/    # pipelines (devops-engineer)
+```
+
+- Os contratos entre componentes (DTOs ↔ types TypeScript / DTOs ↔ Models) DEVEM usar os mesmos
+  nomes de propriedades em camelCase no JSON.
+- Cada componente tem build, testes e Dockerfile próprios dentro da sua pasta.
+- `TODO(estrutura)`: o frontend ainda está em `admin/` — renomear para `frontend/` (ajustando
+  `docker/nginx/Dockerfile`, referências `file:` e documentação); a pasta `backend/` ainda não existe
+  e será criada com a primeira funcionalidade da API própria.
+
+---
+
+### IV. Responsabilidades dos Agentes
+
+Toda tarefa DEVE ser executada pelo agente responsável. Um agente que receber uma tarefa fora do seu
+escopo DEVE declarar que ela está fora do escopo, indicar o agente responsável e parar.
+
+| Agente | Responsabilidade | Pastas |
+|---|---|---|
+| `analyst` | Documentação, README, diagramas Mermaid; especificações e análise de requisitos | `docs/`, `README.md` |
+| `ux-designer` | Direção visual, design tokens, mockups HTML/CSS, specs de componentes, ícones/banners — **nunca** código `.tsx`/XAML | `design/`, `docs/design/` |
+| `dotnet-developer` | API .NET própria: Clean Architecture, EF Core, migrations, validação, autenticação, configuração | `backend/` |
+| `react-developer` | Frontend React + TypeScript: types, services, contexts, hooks, páginas, i18n, implementação dos designs do `ux-designer` | `frontend/` |
+| `dotnet-mobile-developer` | App .NET MAUI: Models SQLite, ViewModels, Pages XAML, Shell, DI, build do APK | `mobile/` |
+| `qa-developer` | Testes unitários (`<Solution>.Tests`) e testes de API (`<Solution>.ApiTests`) — só testes | projetos de teste em `backend/` |
+| `devops-engineer` | Infraestrutura: Dockerfiles, ambientes .NET (`dotnet-env`: `appsettings.{Ambiente}.json`, `docker-compose`, `.env`), deploy em produção no cluster Kubernetes (`k8s-deploy`), operação do cluster, DNS/Cloudflare, schema compartilhado do postgres | `deploy/`, `docker/`, `.github/workflows/`, `Dockerfile`s, `docker-compose*.yml`, `appsettings.*.json`, `.env.example`, `migrate.sh` |
+
+Nenhum agente altera os submodules (ver **Submodules e Dependências Externas**).
+
+**Regras de colaboração**
+
+- **Fluxo de uma funcionalidade**: `analyst` (especificação) → `ux-designer` (design, se houver UI)
+  → desenvolvedor(es) do componente → `qa-developer` (testes) → `devops-engineer` (deploy).
+- Mudança que atravessa componentes (ex.: novo endpoint + tela) é dividida por agente; nenhum agente
+  implementa a parte do outro.
+- Ajustes de aplicação exigidos pelo deploy (endpoint `/health`, forwarded headers, variáveis de
+  ambiente) são feitos pelo desenvolvedor do componente, a pedido do `devops-engineer`.
+- O `ux-designer` entrega especificações; quem converte em código é o `react-developer`
+  (web) ou o `dotnet-mobile-developer` (mobile).
+
+### V. Regras Gerais: Segurança, Docker, Versionamento e Commits
+
+- **Docker** roda apenas dentro do WSL2 (skill `wsl-docker`) — **NÃO** existe `docker` no Windows;
+  não tente executá-lo diretamente no PowerShell/Git Bash.
+- **Secrets** (connection strings, tokens, chaves) **NUNCA** entram no Git, em logs ou no código
+  cliente (frontend/mobile).
+- **Versionamento** com GitVersion (`GitVersion.yml` + workflows `version-tag.yml` e
+  `create-release.yml`, gerados pela skill `gitversion`).
+- **Commits** usam o prefixo **`fix:`** (patch) por padrão. Outro prefixo — `feat:` (minor),
+  `major:`/`breaking:`/`!` (major) — **somente** quando o usuário pedir explicitamente. Escopo
+  opcional: `fix(api): ...`. Só commitar/push quando solicitado.
+- **Documentação** em `docs/` (pt-BR por padrão, sufixo `.pt-BR.md`), mantida pelo agente `analyst`.
+- Cada agente só altera as pastas sob sua responsabilidade (seção **Responsabilidades dos Agentes**).
+
+---
+
+## Backend (`backend/`)
+
+Responsável: `dotnet-developer` (testes: `qa-developer`). API própria do Abipesca, para regras de
+negócio que não pertencem a nenhum submodule.
+
+### Stack Tecnológica
+
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| .NET | 8.0 | Runtime e framework principal |
+| Entity Framework Core | 9.x | ORM e migrações |
+| PostgreSQL | 16 | Banco de dados relacional (banco compartilhado `abipesca`) |
+| Swashbuckle | 8.x | Swagger / OpenAPI |
+
+- **NÃO** introduzir ORMs alternativos (Dapper, etc.) — EF Core é o único ORM permitido.
+- Skills de apoio: `dotnet-env` (ambientes Development/Docker/Production — arquivos de ambiente
+  pelo `devops-engineer`, classes `IOptions` pelo `dotnet-developer`),
+  `dotnet-fluent-validation` (validação),
+  `dotnet-test` / `dotnet-test-api` (testes, via `qa-developer`).
+- Exposto pelo nginx/ingress em `/api/abipesca/`, ao lado de `/api/nauth/`, `/api/nnews/` e
+  `/api/bazzuca/`.
+
+### Convenções de Código (.NET)
+
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| Namespaces | PascalCase, file-scoped | `namespace Abipesca.Domain.Services;` |
+| Classes / Interfaces | PascalCase | `CampaignService`, `ICampaignRepository` |
+| Métodos | PascalCase | `GetById()`, `MapToDto()` |
+| Propriedades | PascalCase | `CampaignId`, `CreatedAt` |
+| Campos privados | _camelCase | `_repository`, `_context` |
+| Constantes | UPPER_CASE | `BUCKET_NAME` |
+
+- `[JsonPropertyName("camelCase")]` em todas as propriedades de DTOs.
+- DTOs seguem `Info`, `InsertInfo`, `Result` e as chaves `sucesso`, `mensagem`, `erros`
+  (detalhes na skill `dotnet-architecture`).
+
+### Banco de Dados (PostgreSQL)
+
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| Tabelas | snake_case plural | `campaigns`, `campaign_entries` |
+| Colunas | snake_case | `campaign_id`, `created_at` |
+| Primary Keys | `{entidade}_id`, bigint identity | `campaign_id bigint PK` |
+| Constraint PK | `{tabela}_pkey` | `campaigns_pkey` |
+| Foreign Keys | `fk_{pai}_{filho}` | `fk_campaign_entry` |
+| Delete behavior | `ClientSetNull` | Nunca Cascade |
+| Timestamps | `timestamp without time zone` | Sem timezone |
+| Strings | `varchar` com MaxLength | `varchar(260)` |
+| Booleans | `boolean` com default | `DEFAULT true` |
+| Status/Enums | `integer` | `DEFAULT 1` |
+
+> DbContext, Fluent API e migrações (`dotnet ef`) são detalhados na skill `dotnet-architecture`.
+
+- O banco `abipesca` é compartilhado com as APIs dos submodules; o schema deles fica em
+  `docker/postgres/migrations.sql` (aplicado com `./migrate.sh`). As tabelas da API própria são
+  geridas pelas migrações EF Core do `backend/` e **NUNCA** alteram tabelas dos submodules.
+
+### Autenticação e Segurança
+
+Enquanto `TODO(auth)` estiver aberto, a autenticação de usuários continua no **NAuth (legado)**:
+
+| Aspecto | Padrão |
+|---|---|
+| Emissor do token | NAuth (`/api/nauth/`) — o backend próprio **não** cria cadastro/login |
+| Esquema | JWT Bearer (`JwtBearerDefaults.AuthenticationScheme`), HS256, validado com o secret compartilhado (`JWT_SECRET`) |
+| Header | `Authorization: Bearer {token}` |
+| Usuário logado | sempre pelas claims do token — nunca do body/query |
+| Proteção de rotas | `[Authorize]` na classe do controller, `[AllowAnonymous]` explícito nos públicos |
+
+- Na migração `TODO(auth)`, a autenticação passa a seguir **exclusivamente** a skill `dotnet-auth`
+  (expiração padrão de 90 dias, `PasswordHasher`, `POST api/auth/register`, `POST api/auth/login`,
+  `GET api/auth/me`); **NÃO** criar esquemas próprios fora dela.
+- **NUNCA** logar senha, hash ou token, nem expor connection strings ou secrets em respostas da API.
+- Controllers com dados sensíveis DEVEM ter `[Authorize]`.
+- CORS `AllowAnyOrigin` apenas em Development.
+- A API confia em forwarded headers (`X-Forwarded-For`/`X-Forwarded-Proto`) e expõe `/health`.
+
+### Variáveis de Ambiente
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `ConnectionStrings__Default` | Sim | Connection string PostgreSQL do Abipesca (banco `abipesca`) |
+| `ASPNETCORE_ENVIRONMENT` | Sim | Development, Docker, Production |
+| `Jwt__Secret` | Sim | Secret de validação do JWT — mesmo valor de `JWT_SECRET` compartilhado com o NAuth (só em secrets, nunca no Git) |
+
+### Tratamento de Erros
+
+```csharp
+try { /* lógica */ }
+catch (Exception ex) { return StatusCode(500, ex.Message); }
+```
+
+### Checklist do Backend
+
+- [ ] Utilizou a skill `dotnet-architecture` para novas entidades
+- [ ] Tabelas e colunas seguem snake_case no PostgreSQL
+- [ ] Nenhuma tabela de submodule foi alterada
+- [ ] Autenticação via token do NAuth (até `TODO(auth)`), sem login/cadastro próprio
+- [ ] Controllers com dados sensíveis possuem `[Authorize]`
+- [ ] Testes criados/atualizados pelo `qa-developer`
+
+---
+
+## Frontend (`frontend/`)
+
+Responsável: `react-developer` (design: `ux-designer`). Painel administrativo web (servido em
+`/admin/`) que consome as APIs dos submodules e do backend próprio.
+
+### Stack Tecnológica
+
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| React | 19.x | Framework UI |
+| TypeScript | 5.9 | Tipagem estática |
+| React Router | 7.x | Roteamento SPA |
+| Vite | 7.x | Build toolchain |
+| Tailwind CSS | 3.4 | Estilização utility-first (layout, grid e componentes) |
+| i18next / react-i18next | 25.x / 16.x | Internacionalização (pt e en) |
+| Fetch API | Nativo | HTTP client (novos serviços; Axios 1.x só em código legado) |
+| lucide-react / sonner / @radix-ui/react-dialog / react-quill-new | — | Ícones, toasts, modais e editor rich text |
+| `nauth-react`, `nnews-react`, `bazzuca-react` | `file:` | Pacotes locais dos submodules |
+
+- **Vite é o bundler obrigatório** — NÃO usar CRA, Webpack manual ou outros bundlers.
+- **Tailwind CSS é obrigatório** — NÃO usar Bootstrap, React-Bootstrap, Material UI ou outros
+  frameworks CSS de componentes.
+- **NÃO** adicionar state management (Redux, Zustand, MobX) — Context API é o padrão.
+- Providers aninhados: `NAuthProvider` → `NNewsProvider` → `BazzucaProvider`; o token de `useAuth()`
+  é repassado como `authHeaders` aos demais providers.
+- Cores da marca no Tailwind: `brand-navy` (#203e64), `brand-blue` (#0693e3), `brand-orange`
+  (#ff6900), `brand-gray` (#32373c). Dark mode via estratégia `class` (`dark:`).
+- Path alias `@/*` → `src/*`.
+- Skills de apoio: `add-react-i18n` (i18n), `react-modal`, `react-alert`, `frontend-design`.
+
+### Case Sensitivity de Diretórios (Inviolável)
+
+| Diretório | Casing | Motivo |
+|---|---|---|
+| `Contexts/` | Uppercase C | Compatibilidade Docker/Linux |
+| `Services/` | Uppercase S | Compatibilidade Docker/Linux |
+| `hooks/` | Lowercase h | Convenção React |
+| `types/` | Lowercase t | Convenção TypeScript |
+
+**Todos os imports DEVEM corresponder exatamente ao casing no disco.** `TODO(estrutura)`: o código
+atual usa `contexts/` (minúsculo) — alinhar ao renomear `admin/` para `frontend/`.
+
+### Convenções de Código (TypeScript/React)
+
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| Componentes | PascalCase | `LoginPage`, `CampaignCard` |
+| Interfaces | PascalCase | `CampaignContextType` |
+| Variáveis / Funções | camelCase | `getHeaders`, `loadCampaigns` |
+| Constantes | UPPER_CASE | `AUTH_STORAGE_KEY` |
+| Tipos | `interface` (não `type`) | `interface CampaignInfo {}` |
+| Funções | Arrow functions | `const fn = () => {}` |
+| Variáveis | `const` por padrão | `const campaigns = []` |
+
+### Autenticação e Segurança
+
+- Login pelo NAuth via `nauth-react` (`useAuth()`) até `TODO(auth)`.
+- Header `Authorization: Bearer {token}` em toda chamada autenticada.
+- Ao receber **401**, limpar a sessão e redirecionar para o login; rotas protegidas usam
+  `ProtectedRoute` (guarda o destino em `sessionStorage('redirectAfterLogin')`).
+- **NUNCA** armazenar tokens em cookies — usar localStorage.
+- **NUNCA** expor connection strings ou secrets no frontend.
+
+### Variáveis de Ambiente e URLs
+
+- As APIs são acessadas por caminhos relativos na mesma origem (`/api/nauth`, `/api/nnews`,
+  `/api/bazzuca`, `/api/abipesca`), roteados pelo nginx/ingress.
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `VITE_API_URL` | Não | URL base das APIs (vazio = mesma origem) |
+| `VITE_SITE_BASENAME` | Não | Base path do React Router (padrão `/admin/`) |
+
+**Prefixo obrigatório `VITE_`** — acessar via `import.meta.env.VITE_*`. **NÃO** usar `REACT_APP_`.
+
+### Checklist do Frontend
+
+- [ ] Utilizou a skill `react-architecture` para novas entidades
+- [ ] Imports respeitam o casing exato dos diretórios
+- [ ] Variáveis de ambiente usam prefixo `VITE_`
+- [ ] Textos de UI traduzidos (pt e en) via i18next
+- [ ] Telas novas seguem a especificação do `ux-designer`
+
+---
+
+## Mobile (`mobile/`)
+
+Responsável: `dotnet-mobile-developer` (design: `ux-designer`). O app consome as APIs (NAuth, NNews
+e backend próprio).
+
+### Stack Tecnológica
+
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| .NET MAUI | 8.0 | Framework multiplataforma (Android; Windows em desenvolvimento) |
+| CommunityToolkit.Mvvm | Latest | MVVM source generators (ObservableProperty, RelayCommand) |
+| SQLite-net | Latest | Banco de dados local no dispositivo (quando houver) |
+| AutoMapper | Latest | Mapeamento DTO ↔ Model SQLite |
+| Shell | Nativo MAUI | Navegação e roteamento |
+
+- Solução `mobile/Abipesca.sln`: app `Abipesca.Main` + bibliotecas `NAuth.Maui` e `NNews.Maui`
+  (integração com as APIs) + DLLs de ACL/DTO em `mobile/Lib/`.
+- **NÃO** usar outros ORMs no app (Dapper, EF Core) — SQLite-net é o único permitido.
+- **NÃO** usar frameworks MVVM alternativos (Prism, MVVMLight) — CommunityToolkit.Mvvm é o padrão.
+- **NÃO** usar Xamarin.Forms — apenas .NET MAUI.
+- Build do APK pelo workflow `build-apk.yml`.
+
+### Convenções de Código (MAUI)
+
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| ViewModels | PascalCase + sufixo `ViewModel` | `CampaignListViewModel` |
+| Pages | PascalCase + sufixo `Page` | `CampaignListPage` |
+| Models SQLite | PascalCase | `CampaignModel` |
+| ObservableProperties | camelCase (campo) → PascalCase (gerado) | `[ObservableProperty] string name;` → `Name` |
+| Commands | PascalCase + sufixo `Command` (gerado) | `[RelayCommand] async Task LoadData()` → `LoadDataCommand` |
+| Shell Routes | kebab-case | `campaign-detail` |
+
+### Banco Local (SQLite)
+
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| Tabelas | PascalCase plural (`[Table]`) | `[Table("Campaigns")]` |
+| Primary Keys | `Id` ou `{Entidade}Id`, autoincrement | `[PrimaryKey, AutoIncrement] public int Id` |
+| Colunas | PascalCase | `CampaignId`, `CreatedAt` |
+| Strings | `[MaxLength]` quando aplicável | `[MaxLength(260)]` |
+| Booleans | `bool` com default no construtor | `IsActive = true` |
+| Status/Enums | `int` | `Status = 1` |
+
+### Autenticação e Segurança
+
+- Login pelo NAuth (`NAuth.Maui`) até `TODO(auth)`; header `Authorization: Bearer {token}` nas
+  chamadas às APIs; ao receber **401**, limpar a sessão e voltar para o login.
+- Tokens e dados sensíveis **só** em `SecureStorage`; `Preferences` apenas para configurações
+  não sensíveis.
+- **NUNCA** secrets ou API keys hardcoded no app.
+
+### Tratamento de Erros
+
+Try/catch nos Commands e exibição de alertas conforme a skill `maui-architecture`.
+
+### Checklist do Mobile
+
+- [ ] Utilizou a skill `maui-architecture` (Model, ViewModel, Page, Shell route)
+- [ ] Models SQLite com `[Table]`, `[PrimaryKey]`, `[AutoIncrement]`
+- [ ] ViewModels com CommunityToolkit.Mvvm
+- [ ] Pages registradas no Shell e no DI (`MauiProgram.cs`)
+- [ ] Tokens armazenados via SecureStorage
+
+---
+
+## Infraestrutura e Deploy
+
+Responsável: `devops-engineer` (skill `k8s-deploy`).
+
+- Desenvolvimento local: `docker-compose.yml` na raiz (postgres, ztools-api, nauth-api, nnews-api,
+  bazzuca-api, nginx), com Docker dentro do WSL2.
+- Produção roda no cluster Kubernetes compartilhado da emagine (`do-nyc2-emagine-k8s`), atrás do
+  Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `abipesca`.
+- Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
+  pipeline em `.github/workflows/deploy-prod.yml` (imagens no GHCR + `kubectl apply -k`).
+- Imagens: `abipesca-api` (backend) e `abipesca-web` (frontend). As APIs dos submodules são
+  publicadas a partir dos Dockerfiles dos próprios submodules, sem alterá-los.
+- Secrets exclusivos do projeto no GitHub com prefixo `ABIPESCA` (ex.:
+  `ABIPESCA_CONNECTION_STRING` → `ConnectionStrings__Default`, `ABIPESCA_JWT_SECRET` → `Jwt__Secret`);
+  a pipeline usa só o kubeconfig da ServiceAccount do projeto, **nunca** o kubeconfig de admin.
+- Sem TLS no Ingress (HTTPS termina na Cloudflare); a aplicação confia em forwarded headers.
+- Toda alteração no cluster ou nos secrets exige confirmação explícita do usuário.
+
+---
+
+## Governance
+
+- Esta constitution prevalece sobre qualquer outra prática ou preferência individual.
+- Emendas só via `/speckit.constitution` (ou `/generate-constitution`), com incremento de versão
+  semântico: MAJOR (remoção/redefinição de princípio), MINOR (princípio ou seção nova), PATCH
+  (clarificação/redação).
+- Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
+  princípios; desvios precisam de justificativa explícita no plano.
+- TODOs pendentes: `TODO(auth)` (migrar NAuth → `dotnet-auth`), `TODO(estrutura)` (`admin/` →
+  `frontend/`, casing de `contexts/`, criação de `backend/`).
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17

@@ -30,6 +30,13 @@ npm run build        # TypeScript check + Vite production build
 npm run preview      # Preview production build
 ```
 
+### Backend (in `backend/`)
+```bash
+dotnet build Abipesca.sln    # Build
+dotnet test Abipesca.sln     # Unit tests (xUnit)
+dotnet run --project Abipesca.API   # Run locally (needs ConnectionStrings__Default, Jwt__Secret)
+```
+
 ### Docker (full stack)
 ```bash
 docker-compose up --build                # Build and start all services
@@ -38,7 +45,7 @@ docker-compose down                      # Stop all services
 ./migrate.sh                             # Run migrations.sql on the running postgres container
 ```
 
-### Submodule React Libraries (nauth-react, nnews-react, BazzucaMedia/bazzuca-react)
+### Submodule React Libraries (nnews-react, BazzucaMedia/bazzuca-react)
 ```bash
 npm run build          # Build library
 npm run test           # Run tests (Vitest)
@@ -52,31 +59,40 @@ npm run type-check     # TypeScript only
 ```
 Nginx (:80)
 ├── /admin       → React SPA (built inside docker/nginx/Dockerfile)
-├── /api/nauth/  → nauth-api:80    (NAuth - auth, users, roles)
+├── /api/abipesca/ → abipesca-api:8080 (own backend - auth, users, roles)
 ├── /api/nnews/  → nnews-api:8080  (NNews - articles, categories, tags)
 └── /api/bazzuca/→ bazzuca-api:8080 (BazzucaMedia - clients, posts, calendar)
 
 All APIs share:
 ├── postgres:5432 (single database: abipesca)
 ├── JWT_SECRET (shared JWT validation)
-└── ztools-api:8080 (zTools - mail, ChatGPT, S3 file ops)
+└── ztools-api:8080 (zTools, legacy - used internally by NNews only)
 ```
 
 ### Admin Frontend (`admin/`)
 
 - React 19 + Vite 7 + TypeScript 5.9 + Tailwind 3.4
 - Base URL: `/admin/` (set in vite.config.ts and BrowserRouter basename)
-- Three nested providers: `NAuthProvider` → `NNewsProvider` → `BazzucaProvider`
+- Three nested providers: own `AuthProvider` (`src/contexts/AuthContext.tsx`) → `NNewsProvider` → `BazzucaProvider`
 - Auth token from `useAuth()` is passed as `authHeaders` to NNews and Bazzuca providers via `useMemo`
 - Local npm packages linked via `file:` references in package.json
-- API calls use relative paths (`/api/nauth`, `/api/nnews`, `/api/bazzuca`), proxied by nginx in Docker
+- API calls use relative paths (`/api/abipesca`, `/api/nnews`, `/api/bazzuca`), proxied by nginx in Docker
 - Icons: lucide-react. Toasts: sonner. Rich text: react-quill-new. Modals: @radix-ui/react-dialog
+
+### Own Backend (`backend/`)
+
+- .NET 8 Clean Architecture (`Abipesca.DTO/Infra.Interfaces/Domain/Infra/Application/API/Tests`), EF Core + PostgreSQL
+- Auth per skill `dotnet-auth`; the JWT keeps `iss=NAuth`, `aud=NAuth.API` and NAuth-style claims
+  (`userId`, `isAdmin`, roles, `tenant_id`) because NNews/Bazzuca (read-only submodules) validate it
+- Own tables `app_users`, `app_roles`, `app_user_roles`, `password_resets` (EF migrations, applied on startup;
+  a data migration copies NAuth `users`/`roles`/`user_roles` once, preserving ids)
+- **Never** reference NAuth or zTools from `backend/`, `admin/` or `mobile/`
 
 ### .NET APIs (submodules)
 
 Each API follows the same pattern:
 - .NET 8, PostgreSQL via Npgsql/EF Core
-- Connection string env var: `ConnectionStrings__<Context>Context` (NAuthContext, NNewsContext, BazzucaContext)
+- Connection string env var: `ConnectionStrings__<Context>Context` (NNewsContext, BazzucaContext)
 - JWT auth with shared secret via `NAuth__JwtSecret`
 - zTools integration via `zTools__ApiUrl=http://ztools-api:8080`
 
@@ -90,7 +106,7 @@ Each API follows the same pattern:
 ### Docker Build Chain
 
 The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
-1. Builds nauth-react → nnews-react → bazzuca-react → admin (sequentially, as they depend on each other)
+1. Builds nnews-react → bazzuca-react → admin (sequentially, as they depend on each other)
 2. Copies `admin/dist` to nginx and serves it
 
 ## Key Conventions

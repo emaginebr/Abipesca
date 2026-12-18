@@ -30,17 +30,15 @@ namespace NAuth.Maui.ViewModels
             {
                 if (string.IsNullOrWhiteSpace(Email) || !IsValidEmail(Email))
                 {
-                    await ShowErrorAsync("E-mail inv�lido");
+                    await ShowErrorAsync("E-mail inválido");
                     return;
                 }
 
-                var success = await _userService.SendPasswordRecoveryAsync(Email);
-                
-                if (success)
-                {
-                    await ShowSuccessAsync("E-mail de recupera��o enviado com sucesso! Verifique sua caixa de entrada.");
-                    await Shell.Current.GoToAsync("//LoginPage");
-                }
+                await _userService.SendPasswordRecoveryAsync(Email);
+
+                // A API responde 204 mesmo para e-mail não cadastrado (não revela se a conta existe).
+                await ShowSuccessAsync("Se o e-mail estiver cadastrado, você receberá um link de recuperação. Cole o link (ou o código) recebido na próxima tela.");
+                await Shell.Current.GoToAsync("ResetPasswordPage");
             });
         }
 

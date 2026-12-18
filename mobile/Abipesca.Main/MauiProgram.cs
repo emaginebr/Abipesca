@@ -1,7 +1,4 @@
 ﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using NAuth.ACL;
-using NAuth.DTO.Settings;
 using NAuth.Maui.Services;
 using NAuth.Maui.ViewModels;
 using NAuth.Maui.Views;
@@ -34,14 +31,13 @@ namespace Abipesca.Main
             // Register AuthenticationHandler as Transient
             builder.Services.AddTransient<AuthenticationHandler>();
 
-            // Configure HttpClient for NAuth with UserAgent and default settings
-            builder.Services.AddHttpClient<UserClient>((serviceProvider, client) =>
+            // Configure HttpClient for the Abipesca auth API (own backend) with UserAgent and default settings
+            builder.Services.AddHttpClient<AbipescaAuthClient>((serviceProvider, client) =>
             {
-                var settings = serviceProvider.GetRequiredService<IOptions<NAuthSetting>>().Value;
-                var logger = serviceProvider.GetRequiredService<ILogger<UserClient>>();
+                var logger = serviceProvider.GetRequiredService<ILogger<AbipescaAuthClient>>();
                 
-                var apiUrl = GetNAuthApiUrl();
-                logger.LogInformation("Configuring NAuth API URL: {ApiUrl}", apiUrl);
+                var apiUrl = GetAbipescaApiUrl();
+                logger.LogInformation("Configuring Abipesca API URL: {ApiUrl}", apiUrl);
                 
                 client.BaseAddress = new Uri(apiUrl);
                 
@@ -102,13 +98,7 @@ namespace Abipesca.Main
             })
             .AddHttpMessageHandler<AuthenticationHandler>();
 
-            // Configure NAuth Settings
-            builder.Services.Configure<NAuthSetting>(options =>
-            {
-                options.ApiUrl = GetNAuthApiUrl();
-            });
-
-            // Register NAuth application services
+            // Register auth application services (NAuth.Maui -> Abipesca API)
             builder.Services.AddSingleton<IAuthService, AuthService>();
             builder.Services.AddSingleton<IUserService, UserService>();
 
@@ -155,9 +145,10 @@ namespace Abipesca.Main
             return builder.Build();
         }
 
-        private static string GetNAuthApiUrl()
+        // Trailing slash is required: AbipescaAuthClient uses relative paths ("auth/login").
+        private static string GetAbipescaApiUrl()
         {
-            return "http://76.13.239.207/api/nauth";
+            return "http://76.13.239.207/api/abipesca/";
         }
 
         private static string GetNNewsApiUrl()

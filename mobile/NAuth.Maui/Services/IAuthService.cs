@@ -1,4 +1,4 @@
-using NAuth.DTO.User;
+using NAuth.Maui.Models;
 
 namespace NAuth.Maui.Services
 {
@@ -8,7 +8,8 @@ namespace NAuth.Maui.Services
         Task LogoutAsync();
         Task<bool> IsAuthenticatedAsync();
         Task<string?> GetTokenAsync();
-        Task SaveTokenAsync(string token);
+        Task SaveSessionAsync(AuthResult result);
+        Task SaveCurrentUserAsync(UserInfo user);
         Task<UserInfo?> GetCurrentUserAsync();
     }
 }

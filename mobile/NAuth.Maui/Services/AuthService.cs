@@ -1,49 +1,56 @@
-using NAuth.ACL;
-using NAuth.DTO.User;
+using System.Text.Json;
+using NAuth.Maui.Models;
 
 namespace NAuth.Maui.Services
 {
+    /// <summary>
+    /// Sessão do usuário: login na Abipesca API e persistência de token + usuário no SecureStorage.
+    /// </summary>
     public class AuthService : IAuthService
     {
-        private readonly UserClient _userClient;
         private const string TokenKey = "auth_token";
+        private const string TokenExpiresKey = "auth_token_expires_at";
         private const string UserKey = "current_user";
 
-        public AuthService(UserClient userClient)
+        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+        private readonly AbipescaAuthClient _authClient;
+
+        public AuthService(AbipescaAuthClient authClient)
         {
-            _userClient = userClient;
+            _authClient = authClient;
         }
 
         public async Task<UserInfo> LoginAsync(string email, string password)
         {
-            var loginParam = new LoginParam
-            {
-                Email = email,
-                Password = password
-            };
-
-            var usuario = await _userClient.LoginWithEmailAsync(loginParam);
-            
-            if (usuario != null && !string.IsNullOrEmpty(usuario.Token))
-            {
-                await SaveTokenAsync(usuario.Token);
-                await SecureStorage.Default.SetAsync(UserKey, System.Text.Json.JsonSerializer.Serialize(usuario));
-            }
-
-            return usuario.User;
+            var result = await _authClient.LoginAsync(email, password);
+            await SaveSessionAsync(result);
+            return result.User;
         }
 
-        public async Task LogoutAsync()
+        public Task LogoutAsync()
         {
             SecureStorage.Default.Remove(TokenKey);
+            SecureStorage.Default.Remove(TokenExpiresKey);
             SecureStorage.Default.Remove(UserKey);
-            await Task.CompletedTask;
+            return Task.CompletedTask;
         }
 
         public async Task<bool> IsAuthenticatedAsync()
         {
             var token = await GetTokenAsync();
-            return !string.IsNullOrEmpty(token);
+            if (string.IsNullOrEmpty(token))
+                return false;
+
+            var expiresAt = await SecureStorage.Default.GetAsync(TokenExpiresKey);
+            if (DateTime.TryParse(expiresAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out var expires)
+                && expires.ToUniversalTime() <= DateTime.UtcNow)
+            {
+                await LogoutAsync();
+                return false;
+            }
+
+            return true;
         }
 
         public async Task<string?> GetTokenAsync()
@@ -58,9 +65,19 @@ namespace NAuth.Maui.Services
             }
         }
 
-        public async Task SaveTokenAsync(string token)
+        public async Task SaveSessionAsync(AuthResult result)
         {
-            await SecureStorage.Default.SetAsync(TokenKey, token);
+            if (string.IsNullOrEmpty(result.Token))
+                throw new AbipescaApiException("Resposta de autenticação sem token.");
+
+            await SecureStorage.Default.SetAsync(TokenKey, result.Token);
+            await SecureStorage.Default.SetAsync(TokenExpiresKey, result.ExpiresAt.ToString("O"));
+            await SaveCurrentUserAsync(result.User);
+        }
+
+        public async Task SaveCurrentUserAsync(UserInfo user)
+        {
+            await SecureStorage.Default.SetAsync(UserKey, JsonSerializer.Serialize(user, JsonOptions));
         }
 
         public async Task<UserInfo?> GetCurrentUserAsync()
@@ -71,8 +88,7 @@ namespace NAuth.Maui.Services
                 if (string.IsNullOrEmpty(userJson))
                     return null;
 
-                var tokenResult = System.Text.Json.JsonSerializer.Deserialize<UserTokenResult>(userJson);
-                return tokenResult?.User;
+                return JsonSerializer.Deserialize<UserInfo>(userJson, JsonOptions);
             }
             catch
             {

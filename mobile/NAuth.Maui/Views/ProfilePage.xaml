@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:sys="clr-namespace:System;assembly=netstandard"
              x:Class="NAuth.Maui.Views.ProfilePage"
              Title="Perfil">
 
@@ -15,31 +14,6 @@
                    Margin="0,0,0,10"/>
 
             <Frame BorderColor="{StaticResource Primary}" 
-                   CornerRadius="100"
-                   Padding="0"
-                   WidthRequest="120"
-                   HeightRequest="120"
-                   HorizontalOptions="Center"
-                   HasShadow="True">
-                <Image Source="{Binding ImageUrl}" 
-                       Aspect="AspectFill"
-                       WidthRequest="120"
-                       HeightRequest="120">
-                    <Image.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding UploadImageCommand}"/>
-                    </Image.GestureRecognizers>
-                </Image>
-            </Frame>
-
-            <Button Text="Alterar Foto" 
-                    Command="{Binding UploadImageCommand}"
-                    BackgroundColor="Transparent"
-                    TextColor="{StaticResource Primary}"
-                    FontSize="12"
-                    HorizontalOptions="Center"
-                    Margin="0,-10,0,0"/>
-
-            <Frame BorderColor="{StaticResource Primary}" 
                    HasShadow="True"
                    Padding="0"
                    CornerRadius="10">
@@ -48,24 +22,12 @@
                     <Label Text="Nome Completo" FontSize="14" TextColor="{StaticResource Gray600}"/>
                     <Entry Text="{Binding Name}" 
                            Placeholder="Digite seu nome completo"
-                           ReturnType="Next"/>
+                           ReturnType="Done"/>
 
                     <Label Text="E-mail" FontSize="14" TextColor="{StaticResource Gray600}"/>
                     <Entry Text="{Binding Email}" 
-                           Placeholder="Digite seu e-mail"
-                           Keyboard="Email"
-                           ReturnType="Next"/>
-
-                    <Label Text="Data de Nascimento" FontSize="14" TextColor="{StaticResource Gray600}"/>
-                    <DatePicker Date="{Binding BirthDate}" 
-                                Format="dd/MM/yyyy"
-                                MaximumDate="{x:Static sys:DateTime.Now}"/>
-
-                    <Label Text="CPF/Documento" FontSize="14" TextColor="{StaticResource Gray600}"/>
-                    <Entry Text="{Binding IdDocument}" 
-                           Placeholder="000.000.000-00"
-                           Keyboard="Numeric"
-                           ReturnType="Done"/>
+                           IsReadOnly="True"
+                           TextColor="{StaticResource Gray600}"/>
 
                     <Button Text="Salvar Alteracoes" 
                             Command="{Binding SaveCommand}"

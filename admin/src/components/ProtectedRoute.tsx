@@ -1,33 +1,39 @@
 import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from 'nauth-react';
+import { useAuth } from '../hooks/useAuth';
 import { ROUTES } from '../lib/constants';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   redirectTo?: string;
+  /** When true, non-admin users are sent to the dashboard. */
+  requireAdmin?: boolean;
 }
 
-export function ProtectedRoute({ children, redirectTo = ROUTES.LOGIN }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+export function ProtectedRoute({ children, redirectTo = ROUTES.LOGIN, requireAdmin = false }: ProtectedRouteProps) {
+  const { isAuthenticated, isAdmin, isLoading } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      sessionStorage.setItem('redirectAfterLogin', location.pathname);
+      sessionStorage.setItem('redirectAfterLogin', location.pathname + location.search);
     }
   }, [isLoading, isAuthenticated, location]);
 
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue"></div>
       </div>
     );
   }
 
   if (!isAuthenticated) {
     return <Navigate to={redirectTo} replace />;
+  }
+
+  if (requireAdmin && !isAdmin) {
+    return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
 
   return <>{children}</>;

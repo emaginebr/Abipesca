@@ -1,0 +1,81 @@
+using Abipesca.Domain.Exceptions;
+using Abipesca.Domain.Interfaces;
+using Abipesca.Domain.Models;
+using Abipesca.DTO.Common;
+using Abipesca.DTO.Users;
+using Abipesca.Infra.Interfaces.Repositories;
+using FluentValidation;
+
+namespace Abipesca.Domain.Services;
+
+public class UserService : IUserService
+{
+    public const int MAX_PAGE_SIZE = 100;
+    public const string USER_NOT_FOUND = "Usuário não encontrado.";
+
+    private readonly IUserRepository<User> _userRepository;
+    private readonly IRoleRepository<Role> _roleRepository;
+    private readonly IValidator<UserUpdateInfo> _updateValidator;
+    private readonly TimeProvider _timeProvider;
+
+    public UserService(IUserRepository<User> userRepository, IRoleRepository<Role> roleRepository,
+        IValidator<UserUpdateInfo> updateValidator, TimeProvider timeProvider)
+    {
+        _userRepository = userRepository;
+        _roleRepository = roleRepository;
+        _updateValidator = updateValidator;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task<PagedResult<UserInfo>> SearchAsync(string? search, int page, int pageSize)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, MAX_PAGE_SIZE);
+        var (items, total) = await _userRepository.SearchAsync(search?.Trim(), page, pageSize);
+        return new PagedResult<UserInfo>
+        {
+            Items = items.Select(u => u.ToInfo()).ToList(),
+            Page = page,
+            PageSize = pageSize,
+            Total = total
+        };
+    }
+
+    public async Task<UserInfo> GetByIdAsync(long userId)
+    {
+        var user = await _userRepository.GetByIdAsync(userId) ?? throw new NotFoundException(USER_NOT_FOUND);
+        return user.ToInfo();
+    }
+
+    public async Task<UserInfo> UpdateAsync(long currentUserId, long userId, UserUpdateInfo info)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        await _updateValidator.ValidateAndThrowAsync(info);
+
+        var user = await _userRepository.GetByIdAsync(userId) ?? throw new NotFoundException(USER_NOT_FOUND);
+
+        if (currentUserId == userId && !info.IsAdmin)
+            throw new Exceptions.ValidationException("Você não pode remover o seu próprio acesso de administrador.");
+        if (currentUserId == userId && !info.IsActive)
+            throw new Exceptions.ValidationException("Você não pode desativar o seu próprio usuário.");
+
+        var email = User.NormalizeEmail(info.Email);
+        if (await _userRepository.ExistsEmailAsync(email, userId))
+            throw new ConflictException(AuthService.EMAIL_IN_USE);
+
+        var slugs = (info.Roles ?? new List<string>()).Select(Role.NormalizeSlug).Where(s => s.Length > 0).Distinct().ToList();
+        var roles = slugs.Count == 0 ? new List<Role>() : await _roleRepository.ListBySlugsAsync(slugs);
+        var unknown = slugs.Except(roles.Select(r => r.Slug)).ToList();
+        if (unknown.Count > 0)
+            throw new Exceptions.ValidationException("Papel inexistente.", unknown.Select(s => $"Papel não encontrado: {s}"));
+
+        user.Name = info.Name.Trim();
+        user.Email = email;
+        user.IsAdmin = info.IsAdmin;
+        user.IsActive = info.IsActive;
+        user.SetRoles(roles);
+        user.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
+        user = await _userRepository.UpdateAsync(user);
+        return user.ToInfo();
+    }
+}

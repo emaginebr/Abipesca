@@ -1,4 +1,3 @@
-using NAuth.DTO.User;
 using NAuth.Maui.Services;
 using System.Windows.Input;
 
@@ -12,8 +11,6 @@ namespace NAuth.Maui.ViewModels
         private string _email = string.Empty;
         private string _password = string.Empty;
         private string _confirmPassword = string.Empty;
-        private DateTime? _birthDate;
-        private string _idDocument = string.Empty;
 
         public RegisterViewModel(IUserService userService, IAuthService authService)
         {
@@ -47,18 +44,6 @@ namespace NAuth.Maui.ViewModels
             set => SetProperty(ref _confirmPassword, value);
         }
 
-        public DateTime? BirthDate
-        {
-            get => _birthDate;
-            set => SetProperty(ref _birthDate, value);
-        }
-
-        public string IdDocument
-        {
-            get => _idDocument;
-            set => SetProperty(ref _idDocument, value);
-        }
-
         public ICommand RegisterCommand { get; }
         public ICommand NavigateToLoginCommand { get; }
 
@@ -68,50 +53,41 @@ namespace NAuth.Maui.ViewModels
             {
                 if (string.IsNullOrWhiteSpace(Name) || Name.Length < 3)
                 {
-                    await ShowErrorAsync("Nome deve ter no m�nimo 3 caracteres");
+                    await ShowErrorAsync("Nome deve ter no mínimo 3 caracteres");
                     return;
                 }
 
                 if (string.IsNullOrWhiteSpace(Email) || !IsValidEmail(Email))
                 {
-                    await ShowErrorAsync("E-mail inv�lido");
+                    await ShowErrorAsync("E-mail inválido");
                     return;
                 }
 
                 if (string.IsNullOrWhiteSpace(Password) || Password.Length < 8)
                 {
-                    await ShowErrorAsync("Senha deve ter no m�nimo 8 caracteres");
+                    await ShowErrorAsync("Senha deve ter no mínimo 8 caracteres");
                     return;
                 }
 
                 if (!HasLettersAndNumbers(Password))
                 {
-                    await ShowErrorAsync("Senha deve conter letras e n�meros");
+                    await ShowErrorAsync("Senha deve conter letras e números");
                     return;
                 }
 
                 if (Password != ConfirmPassword)
                 {
-                    await ShowErrorAsync("As senhas n�o coincidem");
+                    await ShowErrorAsync("As senhas não coincidem");
                     return;
                 }
 
-                var newUser = new UserInsertedInfo
-                {
-                    Name = Name,
-                    Email = Email,
-                    Password = Password,
-                    BirthDate = BirthDate,
-                    IdDocument = IdDocument
-                };
+                // POST /auth/register já devolve AuthResult: inicia a sessão diretamente.
+                var result = await _userService.RegisterAsync(Name.Trim(), Email.Trim(), Password);
+                await _authService.SaveSessionAsync(result);
 
-                var result = await _userService.RegisterAsync(newUser);
-                
-                if (result != null)
-                {
-                    await ShowSuccessAsync("Cadastro realizado com sucesso!");
-                    await Shell.Current.GoToAsync("//LoginPage");
-                }
+                await ShowSuccessAsync("Cadastro realizado com sucesso!");
+                Shell.Current.FlyoutBehavior = FlyoutBehavior.Flyout;
+                await Shell.Current.GoToAsync("//articlelist");
             });
         }
 

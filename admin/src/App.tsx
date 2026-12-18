@@ -1,10 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { NAuthProvider, useAuth } from 'nauth-react';
+import { AuthProvider } from './contexts/AuthContext';
+import { useAuth } from './hooks/useAuth';
 import { NNewsProvider } from 'nnews-react';
 import { BazzucaProvider } from 'bazzuca-react';
 import { I18nextProvider } from 'react-i18next';
 import { Toaster } from 'sonner';
-import { useMemo, useCallback } from 'react';
+import { useMemo } from 'react';
 import i18n from './i18n';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { Layout } from './components/Layout';
@@ -72,15 +73,16 @@ function AppContent() {
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
             <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
             <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
-            <Route path={`${ROUTES.RESET_PASSWORD}/:hash`} element={<ResetPasswordPage />} />
+            <Route path={`${ROUTES.RESET_PASSWORD}/:token`} element={<ResetPasswordPage />} />
+            <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
 
             {/* Auth Protected Routes */}
             <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path={ROUTES.PROFILE} element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path={ROUTES.CHANGE_PASSWORD} element={<ProtectedRoute><ChangePasswordPage /></ProtectedRoute>} />
-            <Route path={ROUTES.SEARCH_USERS} element={<ProtectedRoute><SearchUsersPage /></ProtectedRoute>} />
-            <Route path={ROUTES.ROLES} element={<ProtectedRoute><RolesPage /></ProtectedRoute>} />
-            <Route path={ROUTES.USER_EDIT} element={<ProtectedRoute><UserEditPage /></ProtectedRoute>} />
+            <Route path={ROUTES.SEARCH_USERS} element={<ProtectedRoute requireAdmin><SearchUsersPage /></ProtectedRoute>} />
+            <Route path={ROUTES.ROLES} element={<ProtectedRoute requireAdmin><RolesPage /></ProtectedRoute>} />
+            <Route path={ROUTES.USER_EDIT} element={<ProtectedRoute requireAdmin><UserEditPage /></ProtectedRoute>} />
 
             {/* News Protected Routes */}
             <Route path={ROUTES.ARTICLES} element={<ProtectedRoute><ArticleListPage /></ProtectedRoute>} />
@@ -108,28 +110,11 @@ function AppContent() {
 }
 
 function AppWithLanguage() {
-  const { language } = useLanguage();
-
-  const onAuthChange = useCallback((user: unknown) => {
-    console.log('Auth state changed:', user);
-  }, []);
-
-  const nauthConfig = useMemo(
-    () => ({
-      apiUrl: import.meta.env.VITE_API_URL || '/api/nauth',
-      enableFingerprinting: true,
-      redirectOnUnauthorized: ROUTES.LOGIN,
-      language,
-      onAuthChange,
-    }),
-    [language, onAuthChange]
-  );
-
   return (
     <BrowserRouter basename="/admin">
-      <NAuthProvider config={nauthConfig}>
+      <AuthProvider>
         <AppContent />
-      </NAuthProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

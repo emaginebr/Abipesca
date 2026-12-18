@@ -1,4 +1,4 @@
-using NAuth.DTO.User;
+using NAuth.Maui.Models;
 using NAuth.Maui.Services;
 using System.Windows.Input;
 
@@ -10,7 +10,6 @@ namespace NAuth.Maui.ViewModels
         private UserInfo? _currentUser;
         private string _userName = string.Empty;
         private string _userEmail = string.Empty;
-        private string _userImageUrl = string.Empty;
 
         public MainViewModel(IAuthService authService)
         {
@@ -32,12 +31,6 @@ namespace NAuth.Maui.ViewModels
             set => SetProperty(ref _userEmail, value);
         }
 
-        public string UserImageUrl
-        {
-            get => _userImageUrl;
-            set => SetProperty(ref _userImageUrl, value);
-        }
-
         public ICommand NavigateToProfileCommand { get; }
         public ICommand NavigateToChangePasswordCommand { get; }
         public ICommand LogoutCommand { get; }
@@ -49,9 +42,8 @@ namespace NAuth.Maui.ViewModels
                 _currentUser = await _authService.GetCurrentUserAsync();
                 if (_currentUser is not null)
                 {
-                    UserName = _currentUser.Name ?? "Usu�rio";
+                    UserName = _currentUser.Name ?? "Usuário";
                     UserEmail = _currentUser.Email ?? string.Empty;
-                    UserImageUrl = _currentUser.ImageUrl ?? string.Empty;
                 }
             });
         }
@@ -75,7 +67,7 @@ namespace NAuth.Maui.ViewModels
                     "Logout",
                     "Deseja realmente sair?",
                     "Sim",
-                    "N�o");
+                    "Não");
             }
 
             if (confirm)

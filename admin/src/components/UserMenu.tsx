@@ -1,4 +1,4 @@
-import { useAuth } from 'nauth-react';
+import { useAuth } from '../hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LogOut, User, KeyRound } from 'lucide-react';
@@ -10,8 +10,8 @@ export function UserMenu() {
   const navigate = useNavigate();
   const { t } = useTranslation(ADMIN_NAMESPACE);
 
-  const handleLogout = async () => {
-    await logout();
+  const handleLogout = () => {
+    logout();
     navigate(ROUTES.LOGIN);
   };
 

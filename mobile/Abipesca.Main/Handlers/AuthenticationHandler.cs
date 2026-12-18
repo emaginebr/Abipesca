@@ -1,9 +1,13 @@
 using NAuth.Maui.Services;
+using System.Net;
 using System.Net.Http.Headers;
-using System.Text.Json.Serialization;
 
 namespace Abipesca.Main.Handlers
 {
+    /// <summary>
+    /// Adiciona "Authorization: Bearer {token}" (token da Abipesca API salvo no SecureStorage)
+    /// às chamadas das APIs. Ao receber 401, limpa a sessão e volta para o login.
+    /// </summary>
     public class AuthenticationHandler : DelegatingHandler
     {
         private readonly IAuthService _authService;
@@ -15,41 +19,35 @@ namespace Abipesca.Main.Handlers
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            // Get token from AuthService
-            var token = await GetTokenFromStorageAsync();
-            
+            var token = await _authService.GetTokenAsync();
+
             if (!string.IsNullOrEmpty(token))
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             }
 
-            return await base.SendAsync(request, cancellationToken);
-        }
+            var response = await base.SendAsync(request, cancellationToken);
 
-        private async Task<string?> GetTokenFromStorageAsync()
-        {
-            try
+            if (response.StatusCode == HttpStatusCode.Unauthorized && !string.IsNullOrEmpty(token))
             {
-                // Get the UserTokenResult from secure storage
-                var userJson = await SecureStorage.Default.GetAsync("current_user");
-                if (string.IsNullOrEmpty(userJson))
-                    return null;
-
-                // Deserialize to get the token
-                var tokenResult = System.Text.Json.JsonSerializer.Deserialize<UserTokenResult>(userJson);
-                return tokenResult?.Token;
+                await _authService.LogoutAsync();
+                MainThread.BeginInvokeOnMainThread(async () =>
+                {
+                    try
+                    {
+                        if (Shell.Current is null)
+                            return;
+                        Shell.Current.FlyoutBehavior = FlyoutBehavior.Disabled;
+                        await Shell.Current.GoToAsync("//LoginPage");
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Error redirecting to login: {ex.Message}");
+                    }
+                });
             }
-            catch
-            {
-                return null;
-            }
-        }
 
-        // Helper class to deserialize the UserTokenResult
-        private class UserTokenResult
-        {
-            [JsonPropertyName("token")]
-            public string? Token { get; set; }
+            return response;
         }
     }
 }

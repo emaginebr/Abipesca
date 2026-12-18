@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Cores do protótipo ABIPESCA Conecta para .NET MAUI.
+  Gerado a partir de design/prototipo-conecta/tokens/tokens.json (fonte: styles/colors_and_type.css).
+  Referência: não está ligado ao app. Para usar, copiar para Resources/Styles e incluir em App.xaml.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <!-- Paleta principal -->
+    <Color x:Key="AbiVerde">#009E7F</Color>
+    <Color x:Key="AbiVerdeClaro">#66CDAA</Color>
+    <Color x:Key="AbiAmarelo">#FFC72C</Color>
+    <Color x:Key="AbiAmareloClaro">#FFE8B5</Color>
+    <Color x:Key="AbiAmareloFundo">#FDF4E0</Color>
+    <Color x:Key="AbiBegeClaro">#F3F1E6</Color>
+    <Color x:Key="AbiCinzaClaro">#E5E7EB</Color>
+    <Color x:Key="AbiCinzaEscuro">#6B7280</Color>
+    <Color x:Key="AbiAzul">#004E7C</Color>
+    <Color x:Key="AbiAzulMarinho">#001D35</Color>
+
+    <!-- Escala verde (100 = cor cheia) -->
+    <Color x:Key="AbiVerde100">#009E7F</Color>
+    <Color x:Key="AbiVerde80">#33B196</Color>
+    <Color x:Key="AbiVerde60">#66C5AC</Color>
+    <Color x:Key="AbiVerde40">#99D8C2</Color>
+    <Color x:Key="AbiVerde20">#CCEBD9</Color>
+
+    <!-- Escala amarelo -->
+    <Color x:Key="AbiAmarelo100">#FFC72C</Color>
+    <Color x:Key="AbiAmarelo80">#FFD256</Color>
+    <Color x:Key="AbiAmarelo60">#FFDD80</Color>
+    <Color x:Key="AbiAmarelo40">#FFE8AA</Color>
+    <Color x:Key="AbiAmarelo20">#FFF3D5</Color>
+
+    <!-- Escala azul -->
+    <Color x:Key="AbiAzul100">#004E7C</Color>
+    <Color x:Key="AbiAzul80">#336F92</Color>
+    <Color x:Key="AbiAzul60">#6691AB</Color>
+    <Color x:Key="AbiAzul40">#99B3C5</Color>
+    <Color x:Key="AbiAzul20">#CCD9E2</Color>
+
+    <!-- Escala cinza -->
+    <Color x:Key="AbiCinza100">#6B7280</Color>
+    <Color x:Key="AbiCinza80">#898E99</Color>
+    <Color x:Key="AbiCinza60">#A6AAB2</Color>
+    <Color x:Key="AbiCinza40">#C3C7CC</Color>
+    <Color x:Key="AbiCinza20">#E1E3E5</Color>
+
+    <!-- Semânticas (fundo, texto, bordas) -->
+    <Color x:Key="AbiBg">#FFFFFF</Color>
+    <Color x:Key="AbiBgSoft">#F3F1E6</Color>
+    <Color x:Key="AbiBgMint">#EAF7F1</Color>
+    <Color x:Key="AbiFg">#001D35</Color>
+    <Color x:Key="AbiFgStrong">#001D35</Color>
+    <Color x:Key="AbiFgSoft">#6B7280</Color>
+    <Color x:Key="AbiFgMuted">#A6AAB2</Color>
+    <Color x:Key="AbiFgOnDark">#FFFFFF</Color>
+    <Color x:Key="AbiBorder">#E5E7EB</Color>
+    <Color x:Key="AbiBorderStrong">#A6AAB2</Color>
+    <Color x:Key="AbiDivider">#EEF1F0</Color>
+
+    <!-- Estados -->
+    <Color x:Key="AbiSuccess">#009E7F</Color>
+    <Color x:Key="AbiWarning">#F4B400</Color>
+    <Color x:Key="AbiDanger">#D7263D</Color>
+    <Color x:Key="AbiInfo">#004E7C</Color>
+
+</ResourceDictionary>

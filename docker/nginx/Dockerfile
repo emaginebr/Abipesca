@@ -1,4 +1,4 @@
-# Stage 1: Build local npm packages and admin frontend
+# Stage 1: Build local npm packages and the frontend (admin panel)
 FROM node:22-alpine AS build
 
 WORKDIR /app
@@ -23,14 +23,14 @@ COPY BazzucaMedia/bazzuca-react/ ./BazzucaMedia/bazzuca-react/
 WORKDIR /app/BazzucaMedia/bazzuca-react
 RUN npm run build
 
-# ── Build admin frontend ──
+# ── Build frontend ──
 WORKDIR /app
-COPY admin/package.json admin/package-lock.json* ./admin/
-WORKDIR /app/admin
+COPY frontend/package.json frontend/package-lock.json* ./frontend/
+WORKDIR /app/frontend
 RUN npm install
 WORKDIR /app
-COPY admin/ ./admin/
-WORKDIR /app/admin
+COPY frontend/ ./frontend/
+WORKDIR /app/frontend
 RUN npm run build
 
 # Stage 2: Serve with nginx
@@ -42,8 +42,8 @@ RUN rm /etc/nginx/conf.d/default.conf
 # Copy custom nginx config
 COPY docker/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy built admin files
-COPY --from=build /app/admin/dist /usr/share/nginx/html/admin
+# Copy built frontend files (served under /admin)
+COPY --from=build /app/frontend/dist /usr/share/nginx/html/admin
 
 EXPOSE 80
 

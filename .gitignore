@@ -3,5 +3,5 @@
 *.pfx
 certs/
 node_modules/
-admin/dist/
-admin/node_modules/
+frontend/dist/
+frontend/node_modules/

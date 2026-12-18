@@ -1,4 +1,12 @@
 <!--
+Sync Impact Report (1.4.1)
+- Version change: 1.4.0 → 1.4.1 (PATCH: TODO(estrutura) concluído — admin/ renomeado para frontend/,
+  Contexts/ e Services/ com o casing exigido; nenhuma regra nova)
+- Seções alteradas: III (TODO removido), Frontend › Case Sensitivity (nota de TODO removida),
+  Governança (lista de TODOs)
+- Templates: sem mudanças
+- TODOs adiados: nenhum
+
 Sync Impact Report (1.4.0)
 - Version change: 1.3.0 → 1.4.0 (MINOR: submodules NAuth/nauth-react/zTools removidos; armazenamento
   S3 próprio via skill dotnet-s3)
@@ -137,8 +145,6 @@ submodules.
 - O app mobile .NET MAUI (`mobile/`) é **LEGADO e será abandonado**: **NÃO** criar funcionalidades
   novas nele; só correções pontuais quando o usuário pedir. Funcionalidades novas vão para backend +
   frontend. A pasta permanece até a desativação definitiva do app.
-- `TODO(estrutura)`: o frontend ainda está em `admin/` — renomear para `frontend/` (ajustando
-  `docker/nginx/Dockerfile`, referências `file:` e documentação).
 
 ---
 
@@ -335,8 +341,7 @@ Responsável: `react-developer` (design: `ux-designer`). Painel administrativo w
 | `hooks/` | Lowercase h | Convenção React |
 | `types/` | Lowercase t | Convenção TypeScript |
 
-**Todos os imports DEVEM corresponder exatamente ao casing no disco.** `TODO(estrutura)`: o código
-atual usa `contexts/` (minúsculo) — alinhar ao renomear `admin/` para `frontend/`.
+**Todos os imports DEVEM corresponder exatamente ao casing no disco.**
 
 ### Convenções de Código (TypeScript/React)
 
@@ -478,6 +483,6 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   (clarificação/redação).
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
-- TODOs pendentes: `TODO(estrutura)` (`admin/` → `frontend/`, casing de `contexts/`).
+- TODOs pendentes: nenhum.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18
+**Version**: 1.4.1 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18

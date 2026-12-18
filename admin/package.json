@@ -15,7 +15,6 @@
     "clsx": "^2.1.1",
     "i18next": "^25.8.10",
     "lucide-react": "^0.513.0",
-    "nauth-react": "file:../nauth-react",
     "nnews-react": "file:../nnews-react",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

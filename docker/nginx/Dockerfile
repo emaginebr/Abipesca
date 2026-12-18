@@ -3,16 +3,7 @@ FROM node:22-alpine AS build
 
 WORKDIR /app
 
-# ── Build nauth-react ──
-COPY nauth-react/package.json nauth-react/package-lock.json* ./nauth-react/
-WORKDIR /app/nauth-react
-RUN npm install
-WORKDIR /app
-COPY nauth-react/ ./nauth-react/
-WORKDIR /app/nauth-react
-RUN npm run build
-
-# ── Build nnews-react (depends on nauth-react) ──
+# ── Build nnews-react ──
 WORKDIR /app
 COPY nnews-react/package.json nnews-react/package-lock.json* ./nnews-react/
 WORKDIR /app/nnews-react

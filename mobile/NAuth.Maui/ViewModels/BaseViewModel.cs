@@ -39,6 +39,12 @@ namespace NAuth.Maui.ViewModels
                 IsBusy = true;
                 await operation();
             }
+            catch (Services.AbipescaApiException ex) when (ex.SessionExpired)
+            {
+                await ShowErrorAsync(ex.Message);
+                Shell.Current.FlyoutBehavior = FlyoutBehavior.Disabled;
+                await Shell.Current.GoToAsync("//LoginPage");
+            }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Error: {ex.Message}");

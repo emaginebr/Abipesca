@@ -48,28 +48,34 @@ services:
     networks:
       - abipesca-network
 
-  nauth-api:
+  abipesca-api:
     build:
-      context: ./NAuth
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: abipesca-nauth-api
+    container_name: abipesca-api
     restart: unless-stopped
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
-      - ASPNETCORE_URLS=http://+:80
-      - ConnectionStrings__NAuthContext=Host=postgres;Port=5432;Database=${DB_NAME:-abipesca};Username=${DB_USER:-abipesca_user};Password=${DB_PASSWORD}
-      - NAuth__JwtSecret=${JWT_SECRET}
-      - zTools__ApiUrl=http://ztools-api:8080
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__Default=Host=postgres;Port=5432;Database=${DB_NAME:-abipesca};Username=${DB_USER:-abipesca_user};Password=${DB_PASSWORD}
+      - Jwt__Secret=${JWT_SECRET}
+      - Jwt__TenantId=${JWT_TENANT_ID:-default-tenant}
+      - MailerSend__ApiKey=${MAILERSEND__APITOKEN}
+      - MailerSend__FromEmail=${MAILERSEND__MAILSENDER}
+      - MailerSend__FromName=${MAILERSEND__FROMNAME:-Abipesca}
+      - App__FrontendUrl=${APP_FRONTEND_URL:-http://localhost/admin}
+      - Bootstrap__AdminEmail=${BOOTSTRAP_ADMIN_EMAIL}
+      - Bootstrap__AdminPassword=${BOOTSTRAP_ADMIN_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - abipesca-network
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:80/ || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
       interval: 30s
       timeout: 3s
-      start_period: 15s
+      start_period: 20s
       retries: 3
 
   nnews-api:
@@ -123,7 +129,7 @@ services:
     ports:
       - "80:80"
     depends_on:
-      - nauth-api
+      - abipesca-api
       - nnews-api
       - bazzuca-api
     networks:

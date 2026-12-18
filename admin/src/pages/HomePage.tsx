@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from 'nauth-react';
+import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { ROUTES, APP_NAME } from '../lib/constants';
 import { ADMIN_NAMESPACE } from '../i18n';

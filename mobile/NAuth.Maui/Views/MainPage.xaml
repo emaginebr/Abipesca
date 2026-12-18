@@ -13,19 +13,6 @@
                    CornerRadius="10">
                 <VerticalStackLayout Spacing="15">
                     
-                    <Frame BorderColor="{StaticResource Primary}" 
-                           CornerRadius="60"
-                           Padding="0"
-                           WidthRequest="100"
-                           HeightRequest="100"
-                           HorizontalOptions="Center"
-                           HasShadow="True">
-                        <Image Source="{Binding UserImageUrl}" 
-                               Aspect="AspectFill"
-                               WidthRequest="100"
-                               HeightRequest="100"/>
-                    </Frame>
-
                     <Label Text="{Binding UserName}" 
                            FontSize="24" 
                            FontAttributes="Bold"

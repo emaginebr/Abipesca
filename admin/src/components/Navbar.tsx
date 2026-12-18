@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from 'nauth-react';
+import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '../lib/constants';
 import { ADMIN_NAMESPACE } from '../i18n';
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 export function Navbar() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
   const { t } = useTranslation(ADMIN_NAMESPACE);
   const [newsOpen, setNewsOpen] = useState(false);
   const [campaignsOpen, setCampaignsOpen] = useState(false);
@@ -158,7 +158,8 @@ export function Navbar() {
                   )}
                 </div>
 
-                {/* Users Dropdown (Users + Roles) */}
+                {/* Users Dropdown (Users + Roles) — admin only */}
+                {isAdmin && (
                 <div ref={usersRef} className="relative">
                   <button
                     onClick={() => { setUsersOpen(!usersOpen); setNewsOpen(false); setCampaignsOpen(false); }}
@@ -189,6 +190,7 @@ export function Navbar() {
                     </div>
                   )}
                 </div>
+                )}
               </>
             )}
           </div>

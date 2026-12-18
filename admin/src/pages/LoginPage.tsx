@@ -1,99 +1,105 @@
-import { LoginForm } from 'nauth-react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate, Navigate, Link } from 'react-router-dom';
-import { useAuth } from 'nauth-react';
-import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { Lock, Mail } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 import { ADMIN_NAMESPACE } from '../i18n';
 import { ROUTES } from '../lib/constants';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from '../components/ui/Card';
+import { getApiErrorMessage } from '../lib/apiError';
+import { AuthCard } from '../components/auth/AuthCard';
+import { ActionButton, EMAIL_REGEX, PageSpinner, PasswordField, TextField } from '../components/auth/FormControls';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, login } = useAuth();
   const { t } = useTranslation(ADMIN_NAMESPACE);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-[80vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue"></div>
-      </div>
-    );
-  }
+  if (isLoading) return <PageSpinner />;
 
-  if (isAuthenticated) {
+  if (isAuthenticated && !submitting) {
     return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
 
-  const handleSuccess = () => {
-    toast.success(t('login.successMessage'));
-
-    const redirectTo = sessionStorage.getItem('redirectAfterLogin');
-    if (redirectTo) {
-      sessionStorage.removeItem('redirectAfterLogin');
-      navigate(redirectTo);
-    } else {
-      navigate(ROUTES.DASHBOARD);
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setEmailError(t('auth.emailInvalid'));
+      return;
+    }
+    setEmailError(null);
+    setSubmitting(true);
+    try {
+      await login({ email: email.trim(), password });
+      toast.success(t('login.successMessage'));
+      const redirectTo = sessionStorage.getItem('redirectAfterLogin');
+      if (redirectTo) {
+        sessionStorage.removeItem('redirectAfterLogin');
+        navigate(redirectTo, { replace: true });
+      } else {
+        navigate(ROUTES.DASHBOARD, { replace: true });
+      }
+    } catch (err) {
+      // Generic server message ("Email ou senha inválidos.") shown as-is.
+      toast.error(getApiErrorMessage(err, t, 'login.errorFallback'));
+      setSubmitting(false);
     }
   };
 
-  const handleError = (error: Error) => {
-    toast.error(error.message || t('login.errorFallback'));
-  };
-
   return (
-    <div className="min-h-[80vh] flex items-center justify-center">
-      <div className="w-full max-w-md">
-        <Card className="p-8">
-          <CardHeader className="mb-8">
-            <div className="flex justify-center mb-4">
-              <img
-                src="/admin/abipesca-logo.png"
-                alt="Abipesca"
-                className="h-16 w-auto"
-              />
-            </div>
-            <CardTitle>{t('login.title')}</CardTitle>
-            <CardDescription>
-              {t('login.description')}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <LoginForm
-              onSuccess={handleSuccess}
-              onError={handleError}
-              showRememberMe={true}
-              className="space-y-4"
-            />
-          </CardContent>
-
-          <CardFooter className="flex-col space-y-3">
-            <Link
-              to={ROUTES.FORGOT_PASSWORD}
-              className="text-sm text-brand-blue hover:underline font-medium"
-            >
-              {t('login.forgotPassword')}
+    <AuthCard
+      showLogo
+      title={t('login.title')}
+      description={t('login.description')}
+      footer={
+        <>
+          <Link to={ROUTES.FORGOT_PASSWORD} className="text-sm text-brand-blue hover:underline font-medium">
+            {t('login.forgotPassword')}
+          </Link>
+          <div className="text-sm text-gray-600 dark:text-slate-400">
+            {t('login.noAccount')}{' '}
+            <Link to={ROUTES.REGISTER} className="text-brand-blue hover:underline font-medium">
+              {t('login.signUp')}
             </Link>
-
-            <div className="text-sm text-gray-600">
-              {t('login.noAccount')}{' '}
-              <Link
-                to={ROUTES.REGISTER}
-                className="text-brand-blue hover:underline font-medium"
-              >
-                {t('login.signUp')}
-              </Link>
-            </div>
-          </CardFooter>
-        </Card>
-      </div>
-    </div>
+          </div>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <TextField
+          label={t('auth.email')}
+          type="email"
+          autoComplete="email"
+          placeholder={t('auth.emailPlaceholder')}
+          icon={<Mail className="h-4 w-4" />}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={emailError}
+          required
+          autoFocus
+        />
+        <PasswordField
+          label={t('auth.password')}
+          autoComplete="current-password"
+          icon={<Lock className="h-4 w-4" />}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <ActionButton
+          type="submit"
+          className="w-full"
+          loading={submitting}
+          loadingText={t('login.submitting')}
+          disabled={!email || !password}
+        >
+          {t('login.submit')}
+        </ActionButton>
+      </form>
+    </AuthCard>
   );
 }

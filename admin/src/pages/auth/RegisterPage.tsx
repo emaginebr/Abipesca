@@ -1,71 +1,128 @@
-import { RegisterForm } from 'nauth-react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate, Navigate, Link } from 'react-router-dom';
-import { useAuth } from 'nauth-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { Lock, Mail, User } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { ROUTES } from '../../lib/constants';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { AuthCard } from '../../components/auth/AuthCard';
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from '../../components/ui/Card';
+  ActionButton,
+  EMAIL_REGEX,
+  MIN_PASSWORD_LENGTH,
+  PageSpinner,
+  PasswordField,
+  TextField,
+} from '../../components/auth/FormControls';
+
+interface RegisterErrors {
+  name?: string;
+  email?: string;
+  password?: string;
+  confirm?: string;
+}
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, register } = useAuth();
   const { t } = useTranslation(ADMIN_NAMESPACE);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [errors, setErrors] = useState<RegisterErrors>({});
+  const [submitting, setSubmitting] = useState(false);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-[80vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  if (isLoading) return <PageSpinner />;
 
-  if (isAuthenticated) {
+  if (isAuthenticated && !submitting) {
     return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
 
-  const handleSuccess = () => {
-    navigate(ROUTES.DASHBOARD);
+  const validate = (): RegisterErrors => {
+    const next: RegisterErrors = {};
+    if (!name.trim()) next.name = t('auth.nameRequired');
+    if (!EMAIL_REGEX.test(email.trim())) next.email = t('auth.emailInvalid');
+    if (password.length < MIN_PASSWORD_LENGTH) next.password = t('auth.passwordMin');
+    if (confirm !== password) next.confirm = t('auth.passwordMismatch');
+    return next;
+  };
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await register({ name: name.trim(), email: email.trim(), password });
+      toast.success(t('register.successMessage'));
+      navigate(ROUTES.DASHBOARD, { replace: true });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t));
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center">
-      <div className="w-full max-w-md">
-        <Card className="p-8">
-          <CardHeader>
-            <CardTitle className="text-3xl font-bold mb-2 dark:text-white">
-              {t('register.title')}
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-400">
-              {t('register.description')}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <RegisterForm
-              onSuccess={handleSuccess}
-              showTermsCheckbox={true}
-              className="space-y-4"
-            />
-          </CardContent>
-
-          <CardFooter className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400 justify-center">
-            {t('register.alreadyHaveAccount')}{' '}
-            <Link
-              to={ROUTES.LOGIN}
-              className="text-blue-600 dark:text-blue-400 hover:underline font-medium ml-1"
-            >
-              {t('register.signIn')}
-            </Link>
-          </CardFooter>
-        </Card>
-      </div>
-    </div>
+    <AuthCard
+      showLogo
+      title={t('register.title')}
+      description={t('register.description')}
+      footer={
+        <div className="text-sm text-gray-600 dark:text-slate-400">
+          {t('register.alreadyHaveAccount')}{' '}
+          <Link to={ROUTES.LOGIN} className="text-brand-blue hover:underline font-medium">
+            {t('register.signIn')}
+          </Link>
+        </div>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <TextField
+          label={t('auth.name')}
+          autoComplete="name"
+          placeholder={t('auth.namePlaceholder')}
+          icon={<User className="h-4 w-4" />}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          error={errors.name}
+          autoFocus
+        />
+        <TextField
+          label={t('auth.email')}
+          type="email"
+          autoComplete="email"
+          placeholder={t('auth.emailPlaceholder')}
+          icon={<Mail className="h-4 w-4" />}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={errors.email}
+        />
+        <PasswordField
+          label={t('auth.password')}
+          autoComplete="new-password"
+          placeholder={t('auth.passwordPlaceholder')}
+          icon={<Lock className="h-4 w-4" />}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+        />
+        <PasswordField
+          label={t('auth.confirmPassword')}
+          autoComplete="new-password"
+          icon={<Lock className="h-4 w-4" />}
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={errors.confirm}
+        />
+        <ActionButton type="submit" className="w-full" loading={submitting} loadingText={t('register.submitting')}>
+          {t('register.submit')}
+        </ActionButton>
+      </form>
+    </AuthCard>
   );
 }

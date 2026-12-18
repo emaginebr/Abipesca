@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+**/TestResults/
+Abipesca.Tests/
+.config/
+**/.env
+**/.env.*
+Dockerfile
+.dockerignore

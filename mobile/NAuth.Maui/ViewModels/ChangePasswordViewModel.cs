@@ -50,29 +50,26 @@ namespace NAuth.Maui.ViewModels
 
                 if (string.IsNullOrWhiteSpace(NewPassword) || NewPassword.Length < 8)
                 {
-                    await ShowErrorAsync("Nova senha deve ter no mínimo 8 caracteres");
+                    await ShowErrorAsync("Nova senha deve ter no mÃ­nimo 8 caracteres");
                     return;
                 }
 
                 if (!HasLettersAndNumbers(NewPassword))
                 {
-                    await ShowErrorAsync("Nova senha deve conter letras e números");
+                    await ShowErrorAsync("Nova senha deve conter letras e nÃºmeros");
                     return;
                 }
 
                 if (NewPassword != ConfirmPassword)
                 {
-                    await ShowErrorAsync("As senhas não coincidem");
+                    await ShowErrorAsync("As senhas nÃ£o coincidem");
                     return;
                 }
 
-                var success = await _userService.ChangePasswordAsync(OldPassword, NewPassword);
-                
-                if (success)
-                {
-                    await ShowSuccessAsync("Senha alterada com sucesso!");
-                    await Shell.Current.GoToAsync("..");
-                }
+                await _userService.ChangePasswordAsync(OldPassword, NewPassword);
+
+                await ShowSuccessAsync("Senha alterada com sucesso!");
+                await Shell.Current.GoToAsync("..");
             });
         }
 

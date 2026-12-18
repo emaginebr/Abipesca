@@ -1,0 +1,42 @@
+namespace Abipesca.Domain.Exceptions;
+
+/// <summary>Base of the business exceptions mapped to HTTP status codes by the API.</summary>
+public abstract class AppException : Exception
+{
+    public IReadOnlyList<string> Errors { get; }
+
+    protected AppException(string message, IEnumerable<string>? errors = null) : base(message)
+    {
+        Errors = errors?.ToList() ?? new List<string>();
+    }
+}
+
+/// <summary>401</summary>
+public class UnauthorizedException : AppException
+{
+    public UnauthorizedException(string message = "Não autorizado.") : base(message) { }
+}
+
+/// <summary>403</summary>
+public class ForbiddenException : AppException
+{
+    public ForbiddenException(string message = "Acesso negado.") : base(message) { }
+}
+
+/// <summary>404</summary>
+public class NotFoundException : AppException
+{
+    public NotFoundException(string message = "Registro não encontrado.") : base(message) { }
+}
+
+/// <summary>409</summary>
+public class ConflictException : AppException
+{
+    public ConflictException(string message) : base(message) { }
+}
+
+/// <summary>400 (business rule)</summary>
+public class ValidationException : AppException
+{
+    public ValidationException(string message, IEnumerable<string>? errors = null) : base(message, errors) { }
+}

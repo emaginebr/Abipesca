@@ -1,5 +1,13 @@
 <!--
-Sync Impact Report
+Sync Impact Report (1.1.0)
+- Version change: 1.0.0 → 1.1.0 (MINOR: TODO(auth) resolvido — autenticação própria no backend)
+- Seções alteradas: I (status NAuth/nauth-react), II (skills de auth), Backend › Autenticação e
+  Segurança, Variáveis de Ambiente, Checklist do Backend, Frontend (providers/auth), Mobile (auth),
+  Infraestrutura (compose sem nauth-api)
+- Templates: ✅ plan-template.md (gates seguem válidos) — sem outras mudanças
+- TODOs adiados: TODO(estrutura)
+
+Sync Impact Report (1.0.0)
 - Version change: (template não preenchido) → 1.0.0
 - Princípios definidos (antes: placeholders [PRINCIPLE_1..5_NAME]):
   I. Submodules Somente Leitura (NÃO NEGOCIÁVEL)
@@ -31,8 +39,8 @@ O Abipesca consome APIs e bibliotecas de projetos independentes, incluídos como
 
 | Submodule | O que fornece | Status |
 |---|---|---|
-| `NAuth/` | API de autenticação, usuários e roles (`nauth-api`) | **Legado** — mantido até `TODO(auth)` |
-| `nauth-react/` | Componentes React de autenticação (pacote `nauth-react`) | **Legado** — acompanha o NAuth |
+| `NAuth/` | API de autenticação, usuários e roles | **Legado** — substituído pelo backend próprio; fora do compose |
+| `nauth-react/` | Componentes React de autenticação (pacote `nauth-react`) | **Legado** — não usado pelo admin |
 | `NNews/` | API de CMS: artigos, categorias, tags (`nnews-api`) | Ativo |
 | `nnews-react/` | Componentes/hooks React do NNews (pacote `nnews-react`) | Ativo |
 | `BazzucaMedia/` | API de redes sociais: clientes, posts, calendário (`bazzuca-api`) e `BazzucaMedia/bazzuca-react` | Ativo |
@@ -45,9 +53,10 @@ O Abipesca consome APIs e bibliotecas de projetos independentes, incluídos como
   `bazzuca-react`). Tudo referente a acessar redes sociais DEVE ser desenvolvido no BazzucaMedia, não
   neste projeto.
 - Funcionalidade nova que não pertence a nenhum submodule vai para o **backend próprio** (`backend/`).
-- **NÃO** adicionar novas dependências do NAuth ou do zTools além das já existentes.
-- `TODO(auth)`: migrar a autenticação de usuários do NAuth (legado) para o padrão `dotnet-auth` no
-  backend próprio, com plano de migração de usuários e do frontend/mobile.
+- **NÃO** usar NAuth nem zTools em código do Abipesca (`backend/`, `admin/`, `mobile/`). O zTools
+  segue no compose apenas porque o NNews o usa internamente.
+- A autenticação de usuários é do **backend próprio** (skill `dotnet-auth`), com token compatível
+  com o validador usado por NNews e Bazzuca (ver Backend › Autenticação e Segurança).
 
 ---
 
@@ -61,9 +70,8 @@ Para implementação de novas entidades e funcionalidades, as seguintes skills *
 | Skill | Quando usar | Invocação |
 |---|---|---|
 | **dotnet-architecture** | Criar/modificar entidades, services, repositories, DTOs, migrations, DI no backend | `/dotnet-architecture` |
-| **dotnet-auth** | Autenticação própria de usuários no backend — **somente** ao executar a migração `TODO(auth)` | `/dotnet-auth` |
-| **nauth-guide** | Manter a integração existente com o NAuth (legado) enquanto `TODO(auth)` estiver aberto | `/nauth-guide` |
-| **ztools-guide** | Manter a integração existente com o zTools (legado); **não** usar em funcionalidades novas | `/ztools-guide` |
+| **dotnet-auth** | Autenticação de usuários no backend (JWT, cadastro, login, `me`, senha, papéis) | `/dotnet-auth` |
+| **dotnet-mailersend** | Envio de e-mail transacional (ex.: recuperação de senha) | `/dotnet-mailersend` |
 | **react-architecture** | Criar Types, Service, Context, Hook e registrar Provider no frontend | `/react-architecture` |
 | **maui-architecture** | Criar/modificar Models SQLite, AutoMapper profiles, ViewModels, Pages XAML, Shell e DI no `MauiProgram.cs` | `/maui-architecture` |
 | **k8s-deploy** | Configurar e operar o deploy no cluster Kubernetes | `/k8s-deploy` |
@@ -162,8 +170,7 @@ negócio que não pertencem a nenhum submodule.
   pelo `devops-engineer`, classes `IOptions` pelo `dotnet-developer`),
   `dotnet-fluent-validation` (validação),
   `dotnet-test` / `dotnet-test-api` (testes, via `qa-developer`).
-- Exposto pelo nginx/ingress em `/api/abipesca/`, ao lado de `/api/nauth/`, `/api/nnews/` e
-  `/api/bazzuca/`.
+- Exposto pelo nginx/ingress em `/api/abipesca/`, ao lado de `/api/nnews/` e `/api/bazzuca/`.
 
 ### Convenções de Código (.NET)
 
@@ -203,19 +210,22 @@ negócio que não pertencem a nenhum submodule.
 
 ### Autenticação e Segurança
 
-Enquanto `TODO(auth)` estiver aberto, a autenticação de usuários continua no **NAuth (legado)**:
+A autenticação de usuários é do backend próprio, seguindo **exclusivamente** a skill `dotnet-auth`:
 
 | Aspecto | Padrão |
 |---|---|
-| Emissor do token | NAuth (`/api/nauth/`) — o backend próprio **não** cria cadastro/login |
-| Esquema | JWT Bearer (`JwtBearerDefaults.AuthenticationScheme`), HS256, validado com o secret compartilhado (`JWT_SECRET`) |
+| Emissor do token | Backend próprio (`/api/abipesca/auth/*`): cadastro, login, `me`, troca e recuperação de senha |
+| Esquema | JWT Bearer (`JwtBearerDefaults.AuthenticationScheme`), HS256, secret compartilhado (`JWT_SECRET`, só ASCII, ≥ 32 bytes) |
+| Compatibilidade | `iss=NAuth`, `aud=NAuth.API` e claims `userId`, `isAdmin`, `ClaimTypes.Name/Email/NameIdentifier/Role`, `tenant_id` — exigidos pelos submodules NNews/Bazzuca; **NÃO** remover |
+| Expiração | 90 dias (`Jwt:ExpirationDays`) |
+| Senhas | `PasswordHasher` (PBKDF2); hashes BCrypt migrados do NAuth são aceitos e regravados no 1º login |
+| Administração | política `Admin` = claim `isAdmin == "true"` |
 | Header | `Authorization: Bearer {token}` |
 | Usuário logado | sempre pelas claims do token — nunca do body/query |
 | Proteção de rotas | `[Authorize]` na classe do controller, `[AllowAnonymous]` explícito nos públicos |
 
-- Na migração `TODO(auth)`, a autenticação passa a seguir **exclusivamente** a skill `dotnet-auth`
-  (expiração padrão de 90 dias, `PasswordHasher`, `POST api/auth/register`, `POST api/auth/login`,
-  `GET api/auth/me`); **NÃO** criar esquemas próprios fora dela.
+- **NÃO** criar esquemas de autenticação fora da skill `dotnet-auth`.
+- Login, cadastro e recuperação de senha com limite de tentativas por IP e mensagens genéricas.
 - **NUNCA** logar senha, hash ou token, nem expor connection strings ou secrets em respostas da API.
 - Controllers com dados sensíveis DEVEM ter `[Authorize]`.
 - CORS `AllowAnyOrigin` apenas em Development.
@@ -227,7 +237,10 @@ Enquanto `TODO(auth)` estiver aberto, a autenticação de usuários continua no 
 |---|---|---|
 | `ConnectionStrings__Default` | Sim | Connection string PostgreSQL do Abipesca (banco `abipesca`) |
 | `ASPNETCORE_ENVIRONMENT` | Sim | Development, Docker, Production |
-| `Jwt__Secret` | Sim | Secret de validação do JWT — mesmo valor de `JWT_SECRET` compartilhado com o NAuth (só em secrets, nunca no Git) |
+| `Jwt__Secret` | Sim | Secret do JWT — mesmo valor de `JWT_SECRET` usado por NNews/Bazzuca (só em secrets, nunca no Git) |
+| `Jwt__TenantId` | Sim | Valor da claim `tenant_id` lida por NNews/Bazzuca |
+| `MailerSend__ApiKey` / `MailerSend__FromEmail` | Não | Envio do e-mail de recuperação (sem chave, o envio é pulado) |
+| `App__FrontendUrl` | Sim | Base do link de redefinição de senha |
 
 ### Tratamento de Erros
 
@@ -241,7 +254,7 @@ catch (Exception ex) { return StatusCode(500, ex.Message); }
 - [ ] Utilizou a skill `dotnet-architecture` para novas entidades
 - [ ] Tabelas e colunas seguem snake_case no PostgreSQL
 - [ ] Nenhuma tabela de submodule foi alterada
-- [ ] Autenticação via token do NAuth (até `TODO(auth)`), sem login/cadastro próprio
+- [ ] Autenticação pela skill `dotnet-auth`, token compatível com NNews/Bazzuca (sem NAuth/zTools)
 - [ ] Controllers com dados sensíveis possuem `[Authorize]`
 - [ ] Testes criados/atualizados pelo `qa-developer`
 
@@ -264,13 +277,13 @@ Responsável: `react-developer` (design: `ux-designer`). Painel administrativo w
 | i18next / react-i18next | 25.x / 16.x | Internacionalização (pt e en) |
 | Fetch API | Nativo | HTTP client (novos serviços; Axios 1.x só em código legado) |
 | lucide-react / sonner / @radix-ui/react-dialog / react-quill-new | — | Ícones, toasts, modais e editor rich text |
-| `nauth-react`, `nnews-react`, `bazzuca-react` | `file:` | Pacotes locais dos submodules |
+| `nnews-react`, `bazzuca-react` | `file:` | Pacotes locais dos submodules |
 
 - **Vite é o bundler obrigatório** — NÃO usar CRA, Webpack manual ou outros bundlers.
 - **Tailwind CSS é obrigatório** — NÃO usar Bootstrap, React-Bootstrap, Material UI ou outros
   frameworks CSS de componentes.
 - **NÃO** adicionar state management (Redux, Zustand, MobX) — Context API é o padrão.
-- Providers aninhados: `NAuthProvider` → `NNewsProvider` → `BazzucaProvider`; o token de `useAuth()`
+- Providers aninhados: `AuthProvider` (próprio) → `NNewsProvider` → `BazzucaProvider`; o token de `useAuth()`
   é repassado como `authHeaders` aos demais providers.
 - Cores da marca no Tailwind: `brand-navy` (#203e64), `brand-blue` (#0693e3), `brand-orange`
   (#ff6900), `brand-gray` (#32373c). Dark mode via estratégia `class` (`dark:`).
@@ -303,7 +316,7 @@ atual usa `contexts/` (minúsculo) — alinhar ao renomear `admin/` para `fronte
 
 ### Autenticação e Segurança
 
-- Login pelo NAuth via `nauth-react` (`useAuth()`) até `TODO(auth)`.
+- Login pelo backend próprio (`/api/abipesca/auth`) via `AuthProvider`/`useAuth()` do admin; **NÃO** usar `nauth-react`.
 - Header `Authorization: Bearer {token}` em toda chamada autenticada.
 - Ao receber **401**, limpar a sessão e redirecionar para o login; rotas protegidas usam
   `ProtectedRoute` (guarda o destino em `sessionStorage('redirectAfterLogin')`).
@@ -312,8 +325,8 @@ atual usa `contexts/` (minúsculo) — alinhar ao renomear `admin/` para `fronte
 
 ### Variáveis de Ambiente e URLs
 
-- As APIs são acessadas por caminhos relativos na mesma origem (`/api/nauth`, `/api/nnews`,
-  `/api/bazzuca`, `/api/abipesca`), roteados pelo nginx/ingress.
+- As APIs são acessadas por caminhos relativos na mesma origem (`/api/abipesca`, `/api/nnews`,
+  `/api/bazzuca`), roteados pelo nginx/ingress.
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
@@ -334,8 +347,8 @@ atual usa `contexts/` (minúsculo) — alinhar ao renomear `admin/` para `fronte
 
 ## Mobile (`mobile/`)
 
-Responsável: `dotnet-mobile-developer` (design: `ux-designer`). O app consome as APIs (NAuth, NNews
-e backend próprio).
+Responsável: `dotnet-mobile-developer` (design: `ux-designer`). O app consome as APIs do backend próprio
+(auth) e do NNews.
 
 ### Stack Tecnológica
 
@@ -378,7 +391,7 @@ e backend próprio).
 
 ### Autenticação e Segurança
 
-- Login pelo NAuth (`NAuth.Maui`) até `TODO(auth)`; header `Authorization: Bearer {token}` nas
+- Login pelo backend próprio (`AbipescaAuthClient` em `NAuth.Maui`, sem o pacote NAuth); header `Authorization: Bearer {token}` nas
   chamadas às APIs; ao receber **401**, limpar a sessão e voltar para o login.
 - Tokens e dados sensíveis **só** em `SecureStorage`; `Preferences` apenas para configurações
   não sensíveis.
@@ -402,8 +415,8 @@ Try/catch nos Commands e exibição de alertas conforme a skill `maui-architectu
 
 Responsável: `devops-engineer` (skill `k8s-deploy`).
 
-- Desenvolvimento local: `docker-compose.yml` na raiz (postgres, ztools-api, nauth-api, nnews-api,
-  bazzuca-api, nginx), com Docker dentro do WSL2.
+- Desenvolvimento local: `docker-compose.yml` na raiz (postgres, ztools-api, abipesca-api,
+  nnews-api, bazzuca-api, nginx), com Docker dentro do WSL2.
 - Produção roda no cluster Kubernetes compartilhado da emagine (`do-nyc2-emagine-k8s`), atrás do
   Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `abipesca`.
 - Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
@@ -426,7 +439,6 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   (clarificação/redação).
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
-- TODOs pendentes: `TODO(auth)` (migrar NAuth → `dotnet-auth`), `TODO(estrutura)` (`admin/` →
-  `frontend/`, casing de `contexts/`, criação de `backend/`).
+- TODOs pendentes: `TODO(estrutura)` (`admin/` → `frontend/`, casing de `contexts/`).
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.1.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17

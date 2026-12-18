@@ -1,87 +1,99 @@
-import { ForgotPasswordForm } from 'nauth-react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useAuth } from 'nauth-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { ArrowLeft, Mail, MailCheck } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { ROUTES } from '../../lib/constants';
-import { ArrowLeft, Mail } from 'lucide-react';
-import { useState } from 'react';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { AuthCard } from '../../components/auth/AuthCard';
+import { ActionButton, EMAIL_REGEX, PageSpinner, TextField } from '../../components/auth/FormControls';
 
 export function ForgotPasswordPage() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, forgotPassword } = useAuth();
   const { t } = useTranslation(ADMIN_NAMESPACE);
+  const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-[80vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  if (isLoading) return <PageSpinner />;
 
   if (isAuthenticated) {
     return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
 
-  const handleSuccess = () => {
-    setEmailSent(true);
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setEmailError(t('auth.emailInvalid'));
+      return;
+    }
+    setEmailError(null);
+    setSubmitting(true);
+    try {
+      await forgotPassword(email.trim());
+      setEmailSent(true);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
+  const backLink = (
+    <Link
+      to={ROUTES.LOGIN}
+      className="inline-flex items-center gap-2 text-sm text-brand-blue hover:underline font-medium"
+    >
+      <ArrowLeft className="w-4 h-4" />
+      {t('forgotPassword.backToLogin')}
+    </Link>
+  );
+
+  if (emailSent) {
+    return (
+      <AuthCard
+        icon={<MailCheck className="w-7 h-7" />}
+        title={t('forgotPassword.emailSentTitle')}
+        description={t('forgotPassword.emailSentDescription')}
+        footer={backLink}
+      >
+        <p className="text-center text-sm font-medium text-brand-navy dark:text-slate-200 break-all">{email}</p>
+      </AuthCard>
+    );
+  }
+
   return (
-    <div className="min-h-[80vh] flex items-center justify-center">
-      <div className="w-full max-w-md">
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8 border border-gray-200 dark:border-gray-700">
-          {!emailSent ? (
-            <>
-              <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold mb-2 dark:text-white">
-                  {t('forgotPassword.title')}
-                </h1>
-                <p className="text-gray-600 dark:text-gray-400">
-                  {t('forgotPassword.description')}
-                </p>
-              </div>
-
-              <ForgotPasswordForm
-                onSuccess={handleSuccess}
-                className="space-y-4"
-              />
-
-              <div className="mt-6">
-                <Link
-                  to={ROUTES.LOGIN}
-                  className="flex items-center justify-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  {t('forgotPassword.backToLogin')}
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="text-center">
-                <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Mail className="w-8 h-8 text-green-600 dark:text-green-400" />
-                </div>
-                <h1 className="text-2xl font-bold mb-2 dark:text-white">
-                  {t('forgotPassword.emailSentTitle')}
-                </h1>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">
-                  {t('forgotPassword.emailSentDescription')}
-                </p>
-                <Link
-                  to={ROUTES.LOGIN}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  {t('forgotPassword.backToLogin')}
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+    <AuthCard
+      icon={<Mail className="w-7 h-7" />}
+      title={t('forgotPassword.title')}
+      description={t('forgotPassword.description')}
+      footer={backLink}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <TextField
+          label={t('auth.email')}
+          type="email"
+          autoComplete="email"
+          placeholder={t('auth.emailPlaceholder')}
+          icon={<Mail className="h-4 w-4" />}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={emailError}
+          autoFocus
+        />
+        <ActionButton
+          type="submit"
+          className="w-full"
+          loading={submitting}
+          loadingText={t('forgotPassword.submitting')}
+          disabled={!email}
+        >
+          {t('forgotPassword.submit')}
+        </ActionButton>
+      </form>
+    </AuthCard>
   );
 }

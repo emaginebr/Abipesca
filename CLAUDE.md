@@ -1,4 +1,4 @@
-# CLAUDE.md
+﻿# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -20,7 +20,7 @@ stack, convenções, estrutura de pastas e responsabilidades dos agentes.
 
 **NEVER modify, edit, or write files inside submodule directories.** These are independent git repositories. If a task requires changes in a submodule, STOP and tell the user which files need changing and why, so they can do it in a dedicated session.
 
-Submodule directories: `NAuth/`, `NNews/`, `zTools/`, `BazzucaMedia/`, `nauth-react/`, `nnews-react/`
+Submodule directories: `NNews/`, `BazzucaMedia/`, `nnews-react/` (all to be discontinued). NAuth, nauth-react and zTools were removed — never reintroduce them.
 
 ## Common Commands
 
@@ -67,8 +67,7 @@ Nginx (:80)
 
 All APIs share:
 ├── postgres:5432 (single database: abipesca)
-├── JWT_SECRET (shared JWT validation)
-└── ztools-api:8080 (zTools, legacy - used internally by NNews only)
+└── JWT_SECRET (shared JWT validation)
 ```
 
 ### Admin Frontend (`admin/`)
@@ -88,6 +87,8 @@ All APIs share:
   (`userId`, `isAdmin`, roles) because NNews/Bazzuca (read-only submodules) validate it
 - Own tables `app_users`, `app_roles`, `app_user_roles`, `password_resets` (EF migrations, applied on startup;
   a data migration copies NAuth `users`/`roles`/`user_roles` once, preserving ids)
+- File storage: S3/DigitalOcean Spaces via skill `dotnet-s3` (`IS3AppService`, config `S3__*`; disabled when
+  `S3__BucketName` is empty). Internal only for now — no endpoint exposes it
 - **Never** reference NAuth or zTools from `backend/`, `admin/` or `mobile/`
 
 ### .NET APIs (submodules)
@@ -95,13 +96,12 @@ All APIs share:
 Each API follows the same pattern:
 - .NET 8, PostgreSQL via Npgsql/EF Core
 - Connection string env var: `ConnectionStrings__<Context>Context` (NNewsContext, BazzucaContext)
-- JWT auth with shared secret via `NAuth__JwtSecret`
-- zTools integration via `zTools__ApiUrl=http://ztools-api:8080`
+- JWT auth with shared secret via `NAuth__JwtSecret` (config key name inside the legacy APIs)
 
 ### Database
 
 - PostgreSQL 16, single database `abipesca` with all schemas
-- Schema defined in `docker/postgres/migrations.sql` (NAuth tables + NNews tables + Bazzuca tables)
+- Schema defined in `docker/postgres/migrations.sql` (NNews + Bazzuca tables; auth tables come from the backend's EF migrations)
 - Init script `docker/postgres/init-databases.sh` creates the app user/database and runs migrations on first startup
 - To apply schema changes to a running container: `./migrate.sh`
 

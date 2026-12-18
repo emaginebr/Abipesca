@@ -11,6 +11,8 @@ using Abipesca.Infra.Context;
 using Abipesca.Infra.Interfaces.AppServices;
 using Abipesca.Infra.Interfaces.Repositories;
 using Abipesca.Infra.Repositories;
+using Amazon.Runtime;
+using Amazon.S3;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -65,6 +67,7 @@ public static class Startup
             client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds > 0 ? settings.TimeoutSeconds : 30);
         });
         services.AddScoped<IMailerSendAppService, MailerSendAppService>();
+        services.AddAbipescaStorage(configuration);
 
         // Validators (FluentValidation)
         services.AddValidatorsFromAssemblyContaining<RegisterInfoValidator>(ServiceLifetime.Scoped);
@@ -136,6 +139,48 @@ public static class Startup
             throw new InvalidOperationException("Jwt:ExpirationDays deve ser maior que zero.");
         if (string.IsNullOrWhiteSpace(jwt.Issuer) || string.IsNullOrWhiteSpace(jwt.Audience))
             throw new InvalidOperationException("Jwt:Issuer e Jwt:Audience são obrigatórios.");
+    }
+
+    /// <summary>
+    /// S3 storage (skill dotnet-s3). Empty S3:BucketName → nothing is registered and the app starts normally.
+    /// Bucket filled → the whole section is validated (fail-fast) and IAmazonS3/IS3AppService are registered.
+    /// AccessKey/SecretKey come only from the environment (S3__AccessKey / S3__SecretKey).
+    /// </summary>
+    public static IServiceCollection AddAbipescaStorage(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<S3Settings>(configuration.GetSection(S3Settings.SECTION));
+
+        var s3 = configuration.GetSection(S3Settings.SECTION).Get<S3Settings>() ?? new S3Settings();
+        if (!s3.IsEnabled)
+            return services;
+        ValidateS3Settings(s3);
+
+        services.AddSingleton<IAmazonS3>(_ => CreateS3Client(s3));
+        services.AddScoped<IS3AppService, S3AppService>();
+        return services;
+    }
+
+    public static AmazonS3Client CreateS3Client(S3Settings s3)
+    {
+        var config = new AmazonS3Config
+        {
+            ServiceURL = s3.ServiceUrl.Trim(),
+            AuthenticationRegion = string.IsNullOrWhiteSpace(s3.Region) ? S3Settings.DEFAULT_REGION : s3.Region.Trim(),
+            ForcePathStyle = s3.ForcePathStyle,
+            Timeout = TimeSpan.FromSeconds(s3.TimeoutSeconds),
+            // S3-compatible providers (Spaces, MinIO, R2) reject the SDK v4 default checksums
+            RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
+        };
+        return new AmazonS3Client(new BasicAWSCredentials(s3.AccessKey, s3.SecretKey), config);
+    }
+
+    /// <summary>Throws listing every problem when the S3 section is incomplete/invalid. Never echoes secrets.</summary>
+    public static void ValidateS3Settings(S3Settings s3)
+    {
+        var errors = s3.Validate().ToList();
+        if (errors.Count > 0)
+            throw new InvalidOperationException("Configuração S3 inválida: " + string.Join(" ", errors));
     }
 
     /// <summary>Fixed window of 10 requests/minute per client IP on the anonymous auth endpoints → 429.</summary>

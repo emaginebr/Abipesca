@@ -33,9 +33,10 @@
 
 Gates da constitution do Abipesca (`.specify/memory/constitution.md`):
 
-- [ ] **Submodules read-only**: nenhuma alteração em `NAuth/`, `NNews/`, `zTools/`, `BazzucaMedia/`,
-      `nauth-react/`, `nnews-react/` — mudanças necessárias listadas para o usuário
-- [ ] **Sem novas dependências legadas**: nada novo de NAuth/zTools além do já existente
+- [ ] **Submodules read-only**: nenhuma alteração em `NNews/`, `BazzucaMedia/`, `nnews-react/` —
+      mudanças necessárias listadas para o usuário
+- [ ] **Sem dependências legadas**: NAuth, nauth-react e zTools não são reintroduzidos; nada novo de
+      NNews/Bazzuca
 - [ ] **Estrutura**: código só em `backend/`, `frontend/` ou `mobile/` (cada componente na sua pasta)
 - [ ] **Sem multi-tenant**: nenhum identificador de organização em token, configuração, dados ou requisições
 - [ ] **Mobile legado**: nenhuma funcionalidade nova em `mobile/` (MAUI) — só correções pedidas

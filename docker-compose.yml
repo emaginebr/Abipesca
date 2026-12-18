@@ -59,7 +59,6 @@ services:
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__Default=Host=postgres;Port=5432;Database=${DB_NAME:-abipesca};Username=${DB_USER:-abipesca_user};Password=${DB_PASSWORD}
       - Jwt__Secret=${JWT_SECRET}
-      - Jwt__TenantId=${JWT_TENANT_ID:-default-tenant}
       - MailerSend__ApiKey=${MAILERSEND__APITOKEN}
       - MailerSend__FromEmail=${MAILERSEND__MAILSENDER}
       - MailerSend__FromName=${MAILERSEND__FROMNAME:-Abipesca}

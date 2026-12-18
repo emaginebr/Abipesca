@@ -1,4 +1,23 @@
 <!--
+Sync Impact Report (1.3.0)
+- Version change: 1.2.0 → 1.3.0 (MINOR: proibição explícita do padrão multi-tenant)
+- Seções alteradas: I (nova regra: instalação única, sem multi-tenant), Backend › Autenticação e
+  Segurança (claim de organização removida da compatibilidade), Variáveis de Ambiente (variável de
+  organização removida)
+- Templates: ✅ plan-template.md (gate "Sem multi-tenant")
+- Impacto aceito: telas que dependem de NNews/Bazzuca (submodules a descontinuar) deixam de
+  funcionar sem a claim de organização
+- TODOs adiados: TODO(estrutura)
+
+Sync Impact Report (1.2.0)
+- Version change: 1.1.0 → 1.2.0 (MINOR: mobile MAUI reclassificado como legado — guidance material)
+- Seções alteradas: II (maui-architecture só manutenção), III (mobile/ legado), IV
+  (dotnet-mobile-developer só manutenção), Mobile (aviso de legado), TODO(estrutura) (frase obsoleta
+  sobre backend/ removida)
+- Templates: ✅ plan-template.md (gate "Mobile legado" adicionado); spec/tasks sem mudanças
+- Runtime: ✅ CLAUDE.md já marca mobile/ como legado
+- TODOs adiados: TODO(estrutura)
+
 Sync Impact Report (1.1.0)
 - Version change: 1.0.0 → 1.1.0 (MINOR: TODO(auth) resolvido — autenticação própria no backend)
 - Seções alteradas: I (status NAuth/nauth-react), II (skills de auth), Backend › Autenticação e
@@ -57,6 +76,10 @@ O Abipesca consome APIs e bibliotecas de projetos independentes, incluídos como
   segue no compose apenas porque o NNews o usa internamente.
 - A autenticação de usuários é do **backend próprio** (skill `dotnet-auth`), com token compatível
   com o validador usado por NNews e Bazzuca (ver Backend › Autenticação e Segurança).
+- O Abipesca é uma **instalação única** (uma organização, um banco). **NÃO** usar o padrão
+  multi-tenant: nada de identificador de organização no token, na configuração, nos dados ou nas
+  requisições, nem a skill `dotnet-multi-tenant`. Os submodules que ainda usam esse padrão serão
+  descontinuados e não justificam reintroduzi-lo.
 
 ---
 
@@ -73,7 +96,7 @@ Para implementação de novas entidades e funcionalidades, as seguintes skills *
 | **dotnet-auth** | Autenticação de usuários no backend (JWT, cadastro, login, `me`, senha, papéis) | `/dotnet-auth` |
 | **dotnet-mailersend** | Envio de e-mail transacional (ex.: recuperação de senha) | `/dotnet-mailersend` |
 | **react-architecture** | Criar Types, Service, Context, Hook e registrar Provider no frontend | `/react-architecture` |
-| **maui-architecture** | Criar/modificar Models SQLite, AutoMapper profiles, ViewModels, Pages XAML, Shell e DI no `MauiProgram.cs` | `/maui-architecture` |
+| **maui-architecture** | **Somente manutenção do app legado** (`mobile/`): correções em Models SQLite, ViewModels, Pages XAML, Shell e DI no `MauiProgram.cs` | `/maui-architecture` |
 | **k8s-deploy** | Configurar e operar o deploy no cluster Kubernetes | `/k8s-deploy` |
 
 **NÃO** reimplemente esses padrões manualmente — siga as skills.
@@ -88,7 +111,7 @@ submodules.
 /
 ├── backend/              # API .NET própria (dotnet-developer)
 ├── frontend/             # aplicação web React — painel admin (react-developer)
-├── mobile/               # app .NET MAUI (dotnet-mobile-developer)
+├── mobile/               # app .NET MAUI — LEGADO, só manutenção (dotnet-mobile-developer)
 ├── NAuth/ NNews/ zTools/ BazzucaMedia/ nauth-react/ nnews-react/   # submodules (somente leitura)
 ├── docker/               # Dockerfile do nginx, scripts/migrations do postgres (devops-engineer)
 ├── docker-compose.yml    # stack local (devops-engineer)
@@ -101,9 +124,11 @@ submodules.
 - Os contratos entre componentes (DTOs ↔ types TypeScript / DTOs ↔ Models) DEVEM usar os mesmos
   nomes de propriedades em camelCase no JSON.
 - Cada componente tem build, testes e Dockerfile próprios dentro da sua pasta.
+- O app mobile .NET MAUI (`mobile/`) é **LEGADO e será abandonado**: **NÃO** criar funcionalidades
+  novas nele; só correções pontuais quando o usuário pedir. Funcionalidades novas vão para backend +
+  frontend. A pasta permanece até a desativação definitiva do app.
 - `TODO(estrutura)`: o frontend ainda está em `admin/` — renomear para `frontend/` (ajustando
-  `docker/nginx/Dockerfile`, referências `file:` e documentação); a pasta `backend/` ainda não existe
-  e será criada com a primeira funcionalidade da API própria.
+  `docker/nginx/Dockerfile`, referências `file:` e documentação).
 
 ---
 
@@ -118,7 +143,7 @@ escopo DEVE declarar que ela está fora do escopo, indicar o agente responsável
 | `ux-designer` | Direção visual, design tokens, mockups HTML/CSS, specs de componentes, ícones/banners — **nunca** código `.tsx`/XAML | `design/`, `docs/design/` |
 | `dotnet-developer` | API .NET própria: Clean Architecture, EF Core, migrations, validação, autenticação, configuração | `backend/` |
 | `react-developer` | Frontend React + TypeScript: types, services, contexts, hooks, páginas, i18n, implementação dos designs do `ux-designer` | `frontend/` |
-| `dotnet-mobile-developer` | App .NET MAUI: Models SQLite, ViewModels, Pages XAML, Shell, DI, build do APK | `mobile/` |
+| `dotnet-mobile-developer` | **Somente manutenção** do app .NET MAUI legado (correções pedidas pelo usuário, build do APK) — sem funcionalidades novas | `mobile/` |
 | `qa-developer` | Testes unitários (`<Solution>.Tests`) e testes de API (`<Solution>.ApiTests`) — só testes | projetos de teste em `backend/` |
 | `devops-engineer` | Infraestrutura: Dockerfiles, ambientes .NET (`dotnet-env`: `appsettings.{Ambiente}.json`, `docker-compose`, `.env`), deploy em produção no cluster Kubernetes (`k8s-deploy`), operação do cluster, DNS/Cloudflare, schema compartilhado do postgres | `deploy/`, `docker/`, `.github/workflows/`, `Dockerfile`s, `docker-compose*.yml`, `appsettings.*.json`, `.env.example`, `migrate.sh` |
 
@@ -132,8 +157,8 @@ Nenhum agente altera os submodules (ver **Submodules e Dependências Externas**)
   implementa a parte do outro.
 - Ajustes de aplicação exigidos pelo deploy (endpoint `/health`, forwarded headers, variáveis de
   ambiente) são feitos pelo desenvolvedor do componente, a pedido do `devops-engineer`.
-- O `ux-designer` entrega especificações; quem converte em código é o `react-developer`
-  (web) ou o `dotnet-mobile-developer` (mobile).
+- O `ux-designer` entrega especificações; quem converte em código é o `react-developer` (web).
+  O `dotnet-mobile-developer` só atua em correções do app legado.
 
 ### V. Regras Gerais: Segurança, Docker, Versionamento e Commits
 
@@ -216,7 +241,7 @@ A autenticação de usuários é do backend próprio, seguindo **exclusivamente*
 |---|---|
 | Emissor do token | Backend próprio (`/api/abipesca/auth/*`): cadastro, login, `me`, troca e recuperação de senha |
 | Esquema | JWT Bearer (`JwtBearerDefaults.AuthenticationScheme`), HS256, secret compartilhado (`JWT_SECRET`, só ASCII, ≥ 32 bytes) |
-| Compatibilidade | `iss=NAuth`, `aud=NAuth.API` e claims `userId`, `isAdmin`, `ClaimTypes.Name/Email/NameIdentifier/Role`, `tenant_id` — exigidos pelos submodules NNews/Bazzuca; **NÃO** remover |
+| Compatibilidade | `iss=NAuth`, `aud=NAuth.API` e claims `userId`, `isAdmin`, `ClaimTypes.Name/Email/NameIdentifier/Role` — usados pelos submodules NNews/Bazzuca enquanto existirem |
 | Expiração | 90 dias (`Jwt:ExpirationDays`) |
 | Senhas | `PasswordHasher` (PBKDF2); hashes BCrypt migrados do NAuth são aceitos e regravados no 1º login |
 | Administração | política `Admin` = claim `isAdmin == "true"` |
@@ -238,7 +263,6 @@ A autenticação de usuários é do backend próprio, seguindo **exclusivamente*
 | `ConnectionStrings__Default` | Sim | Connection string PostgreSQL do Abipesca (banco `abipesca`) |
 | `ASPNETCORE_ENVIRONMENT` | Sim | Development, Docker, Production |
 | `Jwt__Secret` | Sim | Secret do JWT — mesmo valor de `JWT_SECRET` usado por NNews/Bazzuca (só em secrets, nunca no Git) |
-| `Jwt__TenantId` | Sim | Valor da claim `tenant_id` lida por NNews/Bazzuca |
 | `MailerSend__ApiKey` / `MailerSend__FromEmail` | Não | Envio do e-mail de recuperação (sem chave, o envio é pulado) |
 | `App__FrontendUrl` | Sim | Base do link de redefinição de senha |
 
@@ -345,7 +369,10 @@ atual usa `contexts/` (minúsculo) — alinhar ao renomear `admin/` para `fronte
 
 ---
 
-## Mobile (`mobile/`)
+## Mobile (`mobile/`) — LEGADO
+
+> **LEGADO — será abandonado.** Nenhuma funcionalidade nova no app MAUI; apenas correções pontuais
+> pedidas pelo usuário. As regras abaixo valem só para essa manutenção.
 
 Responsável: `dotnet-mobile-developer` (design: `ux-designer`). O app consome as APIs do backend próprio
 (auth) e do NNews.
@@ -441,4 +468,4 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   princípios; desvios precisam de justificativa explícita no plano.
 - TODOs pendentes: `TODO(estrutura)` (`admin/` → `frontend/`, casing de `contexts/`).
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.3.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18

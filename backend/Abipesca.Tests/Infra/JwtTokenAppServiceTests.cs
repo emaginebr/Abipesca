@@ -14,7 +14,7 @@ public class JwtTokenAppServiceTests
     private const string SECRET = "abipesca-test-secret-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGH";
 
     private static JwtTokenAppService CreateSut(JwtSettings? settings = null) =>
-        new(Options.Create(settings ?? new JwtSettings { Secret = SECRET, TenantId = "abipesca" }));
+        new(Options.Create(settings ?? new JwtSettings { Secret = SECRET }));
 
     /// <summary>Same parameters as NAuth/NAuth/ACL/NAuthHandler.cs (read-only submodule).</summary>
     private static TokenValidationParameters NAuthHandlerParameters(string secret) => new()
@@ -66,10 +66,17 @@ public class JwtTokenAppServiceTests
         Claim("name").Should().Be("Admin");
         Claim(ClaimTypes.Name).Should().Be("Admin");
         Claim("isAdmin").Should().Be("true");
-        Claim("tenant_id").Should().Be("abipesca");
         jwt.Claims.Should().Contain(c => c.Type == "jti");
         jwt.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value)
             .Should().BeEquivalentTo(new[] { "editor", "manager" });
+
+        // Single-organization install: the token carries only these claim types, nothing else.
+        jwt.Claims.Select(c => c.Type).Distinct().Should().BeEquivalentTo(new[]
+        {
+            "sub", "jti", "email", "name", "userId", "isAdmin",
+            ClaimTypes.NameIdentifier, ClaimTypes.Name, ClaimTypes.Email, ClaimTypes.Role,
+            "nbf", "exp", "iss", "aud"
+        });
     }
 
     [Fact]

@@ -37,6 +37,8 @@ Gates da constitution do Abipesca (`.specify/memory/constitution.md`):
       `nauth-react/`, `nnews-react/` — mudanças necessárias listadas para o usuário
 - [ ] **Sem novas dependências legadas**: nada novo de NAuth/zTools além do já existente
 - [ ] **Estrutura**: código só em `backend/`, `frontend/` ou `mobile/` (cada componente na sua pasta)
+- [ ] **Sem multi-tenant**: nenhum identificador de organização em token, configuração, dados ou requisições
+- [ ] **Mobile legado**: nenhuma funcionalidade nova em `mobile/` (MAUI) — só correções pedidas
 - [ ] **Skills obrigatórias**: entidades/funcionalidades seguem as skills da tabela da constitution
 - [ ] **Agentes**: cada tarefa atribuída ao agente responsável pela pasta
 - [ ] **Stack**: .NET 8 + EF Core + PostgreSQL (snake_case) / React + Vite + Tailwind / .NET MAUI

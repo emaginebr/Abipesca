@@ -12,13 +12,12 @@ namespace Abipesca.Infra.AppServices;
 /// <summary>
 /// Issues the session JWT. The format is the one accepted by the NAuthHandler of the read-only
 /// submodules (NNews, Bazzuca): HS256, ASCII key, iss "NAuth", aud "NAuth.API", claims "userId",
-/// "isAdmin", ClaimTypes.Name/Email/Role/NameIdentifier and "tenant_id".
+/// "isAdmin" and ClaimTypes.Name/Email/Role/NameIdentifier.
 /// </summary>
 public class JwtTokenAppService : IJwtTokenAppService
 {
     public const string CLAIM_USER_ID = "userId";
     public const string CLAIM_IS_ADMIN = "isAdmin";
-    public const string CLAIM_TENANT_ID = "tenant_id";
 
     private readonly JwtSettings _settings;
 
@@ -40,8 +39,7 @@ public class JwtTokenAppService : IJwtTokenAppService
             new(ClaimTypes.NameIdentifier, id),
             new(ClaimTypes.Name, name),
             new(ClaimTypes.Email, email),
-            new(CLAIM_IS_ADMIN, isAdmin ? "true" : "false"),
-            new(CLAIM_TENANT_ID, _settings.TenantId ?? string.Empty)
+            new(CLAIM_IS_ADMIN, isAdmin ? "true" : "false")
         };
         if (roles != null)
             claims.AddRange(roles.Distinct().Select(role => new Claim(ClaimTypes.Role, role)));

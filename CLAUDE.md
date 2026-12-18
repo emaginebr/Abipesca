@@ -88,7 +88,12 @@ All APIs share:
 - Own tables `app_users`, `app_roles`, `app_user_roles`, `password_resets` (EF migrations, applied on startup;
   a data migration copies NAuth `users`/`roles`/`user_roles` once, preserving ids)
 - File storage: S3/DigitalOcean Spaces via skill `dotnet-s3` (`IS3AppService`, config `S3__*`; disabled when
-  `S3__BucketName` is empty). Internal only for now — no endpoint exposes it
+  `S3__BucketName` is empty). Used by news images (`POST /news/images`); embedded content images also
+  need `S3__PublicBaseUrl` (stable URLs)
+- News/blog module (skill `dotnet-news`): tables `news_*`, admin routes `/news/...` under policy
+  `NewsEditor` (role `editor` or admin), public routes `/news`, `/news/{slug}`; HTML sanitized server-side;
+  scheduled articles published by a background job (`News__SchedulerIntervalSeconds`). Replaces NNews;
+  the legacy NNews tables are left untouched
 - **Never** reference NAuth or zTools from `backend/`, `frontend/` or `mobile/`
 
 ### .NET APIs (submodules)

@@ -1,4 +1,5 @@
 using Abipesca.Domain.Models;
+using Abipesca.Domain.News;
 using Microsoft.EntityFrameworkCore;
 
 namespace Abipesca.Infra.Context;
@@ -11,6 +12,13 @@ public class AbipescaContext : DbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
+
+    // News module (news_* tables; NNews tables are never mapped here)
+    public DbSet<Article> NewsArticles => Set<Article>();
+    public DbSet<Category> NewsCategories => Set<Category>();
+    public DbSet<Tag> NewsTags => Set<Tag>();
+    public DbSet<ArticleTag> NewsArticleTags => Set<ArticleTag>();
+    public DbSet<ArticleRole> NewsArticleRoles => Set<ArticleRole>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -73,6 +81,92 @@ public class AbipescaContext : DbContext
             entity.HasIndex(e => e.UserId).HasDatabaseName("ix_password_resets_user_id");
             entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("fk_app_user_password_reset");
+        });
+
+        ConfigureNews(modelBuilder);
+    }
+
+    private static void ConfigureNews(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.ToTable("news_categories");
+            entity.HasKey(e => e.CategoryId).HasName("news_categories_pkey");
+            entity.Property(e => e.CategoryId).HasColumnName("category_id").UseIdentityByDefaultColumn();
+            entity.Property(e => e.ParentId).HasColumnName("parent_id");
+            entity.Property(e => e.Title).HasColumnName("title").HasMaxLength(120).IsRequired();
+            entity.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(140).IsRequired();
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp without time zone");
+            entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp without time zone");
+            entity.HasIndex(e => e.Slug).IsUnique().HasDatabaseName("ix_news_categories_slug");
+            entity.HasIndex(e => e.ParentId).HasDatabaseName("ix_news_categories_parent_id");
+            // unique (parent_id, lower(title)) NULLS NOT DISTINCT is created by SQL in the AddNews migration
+            entity.HasOne(e => e.Parent).WithMany().HasForeignKey(e => e.ParentId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_news_category_parent");
+        });
+
+        modelBuilder.Entity<Article>(entity =>
+        {
+            entity.ToTable("news_articles");
+            entity.HasKey(e => e.ArticleId).HasName("news_articles_pkey");
+            entity.Property(e => e.ArticleId).HasColumnName("article_id").UseIdentityByDefaultColumn();
+            entity.Property(e => e.CategoryId).HasColumnName("category_id");
+            entity.Property(e => e.AuthorId).HasColumnName("author_id");
+            entity.Property(e => e.Title).HasColumnName("title").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(220).IsRequired();
+            entity.Property(e => e.Summary).HasColumnName("summary").HasMaxLength(400);
+            entity.Property(e => e.Content).HasColumnName("content").HasColumnType("text").IsRequired();
+            entity.Property(e => e.ContentType).HasColumnName("content_type").HasConversion<int>();
+            entity.Property(e => e.Status).HasColumnName("status").HasConversion<int>().HasDefaultValue(ArticleStatus.Draft).HasSentinel(0);
+            entity.Property(e => e.CoverImageKey).HasColumnName("cover_image_key").HasMaxLength(512);
+            entity.Property(e => e.PublishedAt).HasColumnName("published_at").HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp without time zone");
+            entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp without time zone");
+            entity.HasIndex(e => e.Slug).IsUnique().HasDatabaseName("ix_news_articles_slug");
+            entity.HasIndex(e => new { e.Status, e.PublishedAt }).IsDescending(false, true)
+                .HasDatabaseName("ix_news_articles_status_published_at");
+            entity.HasIndex(e => e.CategoryId).HasDatabaseName("ix_news_articles_category_id");
+            entity.HasIndex(e => e.AuthorId).HasDatabaseName("ix_news_articles_author_id");
+            entity.HasOne(e => e.Category).WithMany().HasForeignKey(e => e.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_news_article_category");
+            entity.HasOne(e => e.Author).WithMany().HasForeignKey(e => e.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_news_article_author");
+            entity.Ignore(e => e.IsSlugLocked);
+            entity.Ignore(e => e.CanBeDeleted);
+        });
+
+        modelBuilder.Entity<Tag>(entity =>
+        {
+            entity.ToTable("news_tags");
+            entity.HasKey(e => e.TagId).HasName("news_tags_pkey");
+            entity.Property(e => e.TagId).HasColumnName("tag_id").UseIdentityByDefaultColumn();
+            entity.Property(e => e.Title).HasColumnName("title").HasMaxLength(60).IsRequired();
+            entity.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(80).IsRequired();
+            entity.HasIndex(e => e.Slug).IsUnique().HasDatabaseName("ix_news_tags_slug");
+        });
+
+        modelBuilder.Entity<ArticleTag>(entity =>
+        {
+            entity.ToTable("news_article_tags");
+            entity.HasKey(e => new { e.ArticleId, e.TagId }).HasName("news_article_tags_pkey");
+            entity.Property(e => e.ArticleId).HasColumnName("article_id");
+            entity.Property(e => e.TagId).HasColumnName("tag_id");
+            entity.HasIndex(e => e.TagId).HasDatabaseName("ix_news_article_tags_tag_id");
+            entity.HasOne(e => e.Article).WithMany(a => a.ArticleTags).HasForeignKey(e => e.ArticleId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_news_article_tag_article");
+            entity.HasOne(e => e.Tag).WithMany().HasForeignKey(e => e.TagId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_news_article_tag_tag");
+        });
+
+        modelBuilder.Entity<ArticleRole>(entity =>
+        {
+            entity.ToTable("news_article_roles");
+            entity.HasKey(e => new { e.ArticleId, e.RoleSlug }).HasName("news_article_roles_pkey");
+            entity.Property(e => e.ArticleId).HasColumnName("article_id");
+            entity.Property(e => e.RoleSlug).HasColumnName("role_slug").HasMaxLength(80);
+            entity.HasOne(e => e.Article).WithMany(a => a.Roles).HasForeignKey(e => e.ArticleId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_news_article_role_article");
         });
     }
 }

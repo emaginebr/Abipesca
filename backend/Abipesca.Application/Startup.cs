@@ -1,10 +1,14 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using Abipesca.Application.Jobs;
 using Abipesca.Application.Validators;
 using Abipesca.Domain.Interfaces;
 using Abipesca.Domain.Models;
+using Abipesca.Domain.News;
+using Abipesca.Domain.News.Services;
 using Abipesca.Domain.Services;
 using Abipesca.DTO.Common;
+using Abipesca.DTO.News;
 using Abipesca.DTO.Settings;
 using Abipesca.Infra.AppServices;
 using Abipesca.Infra.Context;
@@ -78,8 +82,32 @@ public static class Startup
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<BootstrapAdmin>();
 
+        services.AddAbipescaNews(configuration);
+
         services.AddAbipescaAuthentication(configuration);
         services.AddAbipescaRateLimiting();
+        return services;
+    }
+
+    /// <summary>
+    /// News module: settings, repositories, sanitizer, services and the ScheduledArticlesPublisher.
+    /// IS3AppService stays optional (registered only with S3:BucketName): NewsImageService resolves it as IEnumerable.
+    /// </summary>
+    public static IServiceCollection AddAbipescaNews(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<NewsSettings>(configuration.GetSection(NewsSettings.SECTION));
+
+        services.AddScoped<INewsArticleRepository<Article>, NewsArticleRepository>();
+        services.AddScoped<INewsCategoryRepository<Category>, NewsCategoryRepository>();
+        services.AddScoped<INewsTagRepository<Tag>, NewsTagRepository>();
+        services.AddSingleton<IHtmlSanitizerAppService, HtmlSanitizerAppService>();
+
+        services.AddScoped<INewsImageService, NewsImageService>();
+        services.AddScoped<ITagService, TagService>();
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IArticleService, ArticleService>();
+
+        services.AddHostedService<ScheduledArticlesPublisher>();
         return services;
     }
 
@@ -106,6 +134,9 @@ public static class Startup
                 .RequireAssertion(ctx => ctx.User.HasClaim(c =>
                     c.Type == JwtTokenAppService.CLAIM_IS_ADMIN &&
                     string.Equals(c.Value, "true", StringComparison.OrdinalIgnoreCase))));
+            options.AddPolicy(NewsAuthorization.NEWS_EDITOR_POLICY, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => NewsAuthorization.IsNewsEditor(ctx.User)));
         });
         return services;
     }

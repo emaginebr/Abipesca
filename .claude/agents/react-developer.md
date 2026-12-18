@@ -22,6 +22,7 @@ Your scope does **not** include .NET backend/web or mobile (MAUI) work.
 - `react-architecture` — primary skill. Invoke when creating a new entity feature module following the Types → Service → Context → Hook → Provider-registration pattern.
 - `react-arch` — invoke as an architectural companion to `react-architecture` for cross-cutting architectural decisions in a React codebase.
 - `react-alert` — invoke when the task involves notifications, toasts, or alert patterns (replaces bare `alert()`).
+- `dotnet-news` — invoke when building the frontend of a news/blog module: read its `references/frontend.md` and `references/api.md` (types/service/hooks, article editor with image upload, sanitized rendering, admin and public pages).
 - `react-modal` — invoke when the task involves modal or confirmation dialogs (replaces `window.confirm()`).
 - `add-react-i18n` — invoke when the task adds or modifies i18n (locale files, translation keys, language switching).
 - `react-pwa` — invoke when the app is (or must become) a PWA: `vite-plugin-pwa` setup, manifest, service worker, the "new version available" prompt, and the current version (from GitVersion) shown in the settings/account screen. Build args, Dockerfile and nginx cache rules from that skill are delivered with `devops-engineer`.

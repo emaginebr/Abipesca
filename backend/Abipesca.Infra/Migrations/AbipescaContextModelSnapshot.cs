@@ -172,6 +172,211 @@ namespace Abipesca.Infra.Migrations
                     b.ToTable("app_user_roles", (string)null);
                 });
 
+            modelBuilder.Entity("Abipesca.Domain.News.Article", b =>
+                {
+                    b.Property<long>("ArticleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("article_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("ArticleId"));
+
+                    b.Property<long>("AuthorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("author_id");
+
+                    b.Property<long>("CategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<int>("ContentType")
+                        .HasColumnType("integer")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("CoverImageKey")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("cover_image_key");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ArticleId")
+                        .HasName("news_articles_pkey");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_news_articles_author_id");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_news_articles_category_id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_news_articles_slug");
+
+                    b.HasIndex("Status", "PublishedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_news_articles_status_published_at");
+
+                    b.ToTable("news_articles", (string)null);
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.ArticleRole", b =>
+                {
+                    b.Property<long>("ArticleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("article_id");
+
+                    b.Property<string>("RoleSlug")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("role_slug");
+
+                    b.HasKey("ArticleId", "RoleSlug")
+                        .HasName("news_article_roles_pkey");
+
+                    b.ToTable("news_article_roles", (string)null);
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.ArticleTag", b =>
+                {
+                    b.Property<long>("ArticleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("article_id");
+
+                    b.Property<long>("TagId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tag_id");
+
+                    b.HasKey("ArticleId", "TagId")
+                        .HasName("news_article_tags_pkey");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_news_article_tags_tag_id");
+
+                    b.ToTable("news_article_tags", (string)null);
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.Category", b =>
+                {
+                    b.Property<long>("CategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("CategoryId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("ParentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CategoryId")
+                        .HasName("news_categories_pkey");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_news_categories_parent_id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_news_categories_slug");
+
+                    b.ToTable("news_categories", (string)null);
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.Tag", b =>
+                {
+                    b.Property<long>("TagId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("tag_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("TagId"));
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("slug");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("title");
+
+                    b.HasKey("TagId")
+                        .HasName("news_tags_pkey");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_news_tags_slug");
+
+                    b.ToTable("news_tags", (string)null);
+                });
+
             modelBuilder.Entity("Abipesca.Domain.Models.PasswordReset", b =>
                 {
                     b.HasOne("Abipesca.Domain.Models.User", "User")
@@ -202,6 +407,71 @@ namespace Abipesca.Infra.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Abipesca.Domain.News.Article", b =>
+                {
+                    b.HasOne("Abipesca.Domain.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_news_article_author");
+
+                    b.HasOne("Abipesca.Domain.News.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_news_article_category");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.ArticleRole", b =>
+                {
+                    b.HasOne("Abipesca.Domain.News.Article", "Article")
+                        .WithMany("Roles")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_news_article_role_article");
+
+                    b.Navigation("Article");
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.ArticleTag", b =>
+                {
+                    b.HasOne("Abipesca.Domain.News.Article", "Article")
+                        .WithMany("ArticleTags")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_news_article_tag_article");
+
+                    b.HasOne("Abipesca.Domain.News.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_news_article_tag_tag");
+
+                    b.Navigation("Article");
+
+                    b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.Category", b =>
+                {
+                    b.HasOne("Abipesca.Domain.News.Category", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_news_category_parent");
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("Abipesca.Domain.Models.Role", b =>
                 {
                     b.Navigation("UserRoles");
@@ -210,6 +480,13 @@ namespace Abipesca.Infra.Migrations
             modelBuilder.Entity("Abipesca.Domain.Models.User", b =>
                 {
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.News.Article", b =>
+                {
+                    b.Navigation("ArticleTags");
+
+                    b.Navigation("Roles");
                 });
 #pragma warning restore 612, 618
         }

@@ -24,30 +24,6 @@ services:
       timeout: 5s
       retries: 5
 
-  ztools-api:
-    build:
-      context: ./zTools
-      dockerfile: Dockerfile
-    container_name: abipesca-ztools-api
-    restart: unless-stopped
-    ports:
-      - "8080:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Docker
-      - ASPNETCORE_URLS=http://+:8080
-      - ChatGPT__ApiKey=${CHATGPT_APIKEY}
-      - ChatGPT__ApiUrl=${CHATGPT_APIURL}
-      - ChatGPT__Model=${CHATGPT_MODEL}
-      - ChatGPT__ImageApiUrl=${CHATGPT_IMAGEAPIURL}
-      - MailerSend__MailSender=${MAILERSEND__MAILSENDER}
-      - MailerSend__ApiURL=${MAILERSEND__APIURL}
-      - MailerSend__ApiToken=${MAILERSEND__APITOKEN}
-      - S3__AccessKey=${S3__ACCESSKEY}
-      - S3__SecretKey=${S3__SECRETKEY}
-      - S3__Endpoint=${S3__ENDPOINT}
-    networks:
-      - abipesca-network
-
   abipesca-api:
     build:
       context: ./backend
@@ -65,6 +41,11 @@ services:
       - App__FrontendUrl=${APP_FRONTEND_URL:-http://localhost/admin}
       - Bootstrap__AdminEmail=${BOOTSTRAP_ADMIN_EMAIL}
       - Bootstrap__AdminPassword=${BOOTSTRAP_ADMIN_PASSWORD}
+      - S3__ServiceUrl=${S3__SERVICEURL}
+      - S3__BucketName=${S3__BUCKETNAME}
+      - S3__Folder=${S3__FOLDER:-abipesca}
+      - S3__AccessKey=${S3__ACCESSKEY}
+      - S3__SecretKey=${S3__SECRETKEY}
     depends_on:
       postgres:
         condition: service_healthy
@@ -88,7 +69,6 @@ services:
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__NNewsContext=Host=postgres;Port=5432;Database=${DB_NAME:-abipesca};Username=${DB_USER:-abipesca_user};Password=${DB_PASSWORD}
       - NAuth__JwtSecret=${JWT_SECRET}
-      - zTools__ApiUrl=http://ztools-api:8080
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,7 +86,6 @@ services:
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__BazzucaContext=Host=postgres;Port=5432;Database=${DB_NAME:-abipesca};Username=${DB_USER:-abipesca_user};Password=${DB_PASSWORD}
       - NAuth__JwtSecret=${JWT_SECRET}
-      - zTools__ApiUrl=http://ztools-api:8080
     depends_on:
       postgres:
         condition: service_healthy

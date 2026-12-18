@@ -1,4 +1,13 @@
 <!--
+Sync Impact Report (1.4.0)
+- Version change: 1.3.0 → 1.4.0 (MINOR: submodules NAuth/nauth-react/zTools removidos; armazenamento
+  S3 próprio via skill dotnet-s3)
+- Seções alteradas: I (tabela de submodules e regras), II (dotnet-s3), III (árvore), Backend ›
+  Variáveis de Ambiente, Infraestrutura (compose sem ztools-api)
+- Templates: sem mudanças (gate "Sem novas dependências legadas" continua válido)
+- Impacto aceito: NNews perde upload de imagens e IA sem o zTools
+- TODOs adiados: TODO(estrutura)
+
 Sync Impact Report (1.3.0)
 - Version change: 1.2.0 → 1.3.0 (MINOR: proibição explícita do padrão multi-tenant)
 - Seções alteradas: I (nova regra: instalação única, sem multi-tenant), Backend › Autenticação e
@@ -58,12 +67,9 @@ O Abipesca consome APIs e bibliotecas de projetos independentes, incluídos como
 
 | Submodule | O que fornece | Status |
 |---|---|---|
-| `NAuth/` | API de autenticação, usuários e roles | **Legado** — substituído pelo backend próprio; fora do compose |
-| `nauth-react/` | Componentes React de autenticação (pacote `nauth-react`) | **Legado** — não usado pelo admin |
 | `NNews/` | API de CMS: artigos, categorias, tags (`nnews-api`) | Ativo |
 | `nnews-react/` | Componentes/hooks React do NNews (pacote `nnews-react`) | Ativo |
 | `BazzucaMedia/` | API de redes sociais: clientes, posts, calendário (`bazzuca-api`) e `BazzucaMedia/bazzuca-react` | Ativo |
-| `zTools/` | API utilitária: e-mail, ChatGPT, arquivos S3 (`ztools-api`) | **Legado** — não usar em funcionalidades novas |
 
 - **NUNCA** modificar, editar ou escrever arquivos dentro dos submodules. Se uma tarefa exigir mudança
   num submodule, o agente DEVE parar e informar ao usuário quais arquivos precisam mudar e por quê,
@@ -72,8 +78,11 @@ O Abipesca consome APIs e bibliotecas de projetos independentes, incluídos como
   `bazzuca-react`). Tudo referente a acessar redes sociais DEVE ser desenvolvido no BazzucaMedia, não
   neste projeto.
 - Funcionalidade nova que não pertence a nenhum submodule vai para o **backend próprio** (`backend/`).
-- **NÃO** usar NAuth nem zTools em código do Abipesca (`backend/`, `admin/`, `mobile/`). O zTools
-  segue no compose apenas porque o NNews o usa internamente.
+- NAuth, nauth-react e zTools foram **descontinuados e removidos** do repositório. **NÃO** reintroduzi-los
+  (nem como submodule, nem como pacote): autenticação é do backend próprio (`dotnet-auth`), e-mail via
+  `dotnet-mailersend` e armazenamento de arquivos via `dotnet-s3`.
+- Os submodules restantes (NNews, nnews-react, BazzucaMedia) também serão descontinuados: **NÃO**
+  criar dependências novas deles.
 - A autenticação de usuários é do **backend próprio** (skill `dotnet-auth`), com token compatível
   com o validador usado por NNews e Bazzuca (ver Backend › Autenticação e Segurança).
 - O Abipesca é uma **instalação única** (uma organização, um banco). **NÃO** usar o padrão
@@ -95,6 +104,7 @@ Para implementação de novas entidades e funcionalidades, as seguintes skills *
 | **dotnet-architecture** | Criar/modificar entidades, services, repositories, DTOs, migrations, DI no backend | `/dotnet-architecture` |
 | **dotnet-auth** | Autenticação de usuários no backend (JWT, cadastro, login, `me`, senha, papéis) | `/dotnet-auth` |
 | **dotnet-mailersend** | Envio de e-mail transacional (ex.: recuperação de senha) | `/dotnet-mailersend` |
+| **dotnet-s3** | Armazenamento de arquivos (S3/DigitalOcean Spaces) no backend | `/dotnet-s3` |
 | **react-architecture** | Criar Types, Service, Context, Hook e registrar Provider no frontend | `/react-architecture` |
 | **maui-architecture** | **Somente manutenção do app legado** (`mobile/`): correções em Models SQLite, ViewModels, Pages XAML, Shell e DI no `MauiProgram.cs` | `/maui-architecture` |
 | **k8s-deploy** | Configurar e operar o deploy no cluster Kubernetes | `/k8s-deploy` |
@@ -112,7 +122,7 @@ submodules.
 ├── backend/              # API .NET própria (dotnet-developer)
 ├── frontend/             # aplicação web React — painel admin (react-developer)
 ├── mobile/               # app .NET MAUI — LEGADO, só manutenção (dotnet-mobile-developer)
-├── NAuth/ NNews/ zTools/ BazzucaMedia/ nauth-react/ nnews-react/   # submodules (somente leitura)
+├── NNews/ BazzucaMedia/ nnews-react/   # submodules (somente leitura, a descontinuar)
 ├── docker/               # Dockerfile do nginx, scripts/migrations do postgres (devops-engineer)
 ├── docker-compose.yml    # stack local (devops-engineer)
 ├── design/               # assets e materiais de design (ux-designer)
@@ -264,6 +274,8 @@ A autenticação de usuários é do backend próprio, seguindo **exclusivamente*
 | `ASPNETCORE_ENVIRONMENT` | Sim | Development, Docker, Production |
 | `Jwt__Secret` | Sim | Secret do JWT — mesmo valor de `JWT_SECRET` usado por NNews/Bazzuca (só em secrets, nunca no Git) |
 | `MailerSend__ApiKey` / `MailerSend__FromEmail` | Não | Envio do e-mail de recuperação (sem chave, o envio é pulado) |
+| `S3__ServiceUrl` / `S3__BucketName` / `S3__Folder` | Não | Armazenamento de arquivos; sem bucket o serviço fica desligado; com bucket, configuração incompleta falha na subida |
+| `S3__AccessKey` / `S3__SecretKey` | Se houver bucket | Credenciais do bucket (só em secrets, nunca no Git) |
 | `App__FrontendUrl` | Sim | Base do link de redefinição de senha |
 
 ### Tratamento de Erros
@@ -442,7 +454,7 @@ Try/catch nos Commands e exibição de alertas conforme a skill `maui-architectu
 
 Responsável: `devops-engineer` (skill `k8s-deploy`).
 
-- Desenvolvimento local: `docker-compose.yml` na raiz (postgres, ztools-api, abipesca-api,
+- Desenvolvimento local: `docker-compose.yml` na raiz (postgres, abipesca-api,
   nnews-api, bazzuca-api, nginx), com Docker dentro do WSL2.
 - Produção roda no cluster Kubernetes compartilhado da emagine (`do-nyc2-emagine-k8s`), atrás do
   Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `abipesca`.
@@ -468,4 +480,4 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   princípios; desvios precisam de justificativa explícita no plano.
 - TODOs pendentes: `TODO(estrutura)` (`admin/` → `frontend/`, casing de `contexts/`).
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18
+**Version**: 1.4.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18

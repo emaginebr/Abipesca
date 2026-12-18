@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABIPESCA Conecta · Tela</title>
+<!--
+  Abre uma tela específica, em tamanho real (360 x 760), sem a moldura de apresentação.
+  Exemplos:  tela.html?tela=feed      tela.html?tela=bi&lang=en
+  Telas: splash, login, welcome, feed, news, search, bi, species-list, tilapia, tuna, compare, map, alerts, profile
+-->
+<link rel="stylesheet" href="styles/colors_and_type.css">
+<script>window.asset = function (p) { return p; };</script>
+<style>
+  html, body, #root { height: 100%; margin: 0; padding: 0; }
+  body { background: #00634F; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  * { box-sizing: border-box; }
+  ::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="src/data.jsx"></script>
+<script type="text/babel" src="src/primitives.jsx"></script>
+<script type="text/babel" src="src/screens-onboarding.jsx"></script>
+<script type="text/babel" src="src/screens-noticias.jsx"></script>
+<script type="text/babel" src="src/screens-bi.jsx"></script>
+<script type="text/babel" src="src/screens-conta.jsx"></script>
+
+<script type="text/babel">
+  const TELAS = {
+    splash: ScreenSplash, login: ScreenLogin, welcome: ScreenWelcome,
+    feed: ScreenFeed, news: ScreenNews, search: ScreenSearch,
+    bi: ScreenBI, 'species-list': ScreenSpeciesList, tilapia: ScreenTilapia,
+    tuna: ScreenTuna, compare: ScreenCompare, map: ScreenMap,
+    alerts: ScreenAlerts, profile: ScreenProfile,
+  };
+  const q = new URLSearchParams(location.search);
+
+  function TelaUnica() {
+    const [lang, setLang] = React.useState(q.get('lang') === 'en' ? 'en' : 'pt');
+    const atual = TELAS[q.get('tela')] ? q.get('tela') : 'splash';
+    const Comp = TELAS[atual];
+    // Navegar troca o endereço, para cada tela ter um link próprio
+    const go = (to) => {
+      if (to === 'back') { history.back(); return; }
+      location.search = `?tela=${to}&lang=${lang}`;
+    };
+    // ?captura=1 desenha só a tela (360 x 760, sem moldura), usado para gerar as imagens de capturas/
+    const captura = q.get('captura') === '1';
+    const tela = (
+      <div data-phone-screen style={{
+        width: 360, height: 760, position: 'relative', overflow: 'hidden',
+        borderRadius: captura ? 0 : 44,
+        background: '#F3F1E6', fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+        boxShadow: captura ? 'none' : '0 0 0 11px #0c0c0e, 0 0 0 13px rgba(255,255,255,0.06)',
+      }}>
+        {!captura && <div style={{ position: 'absolute', top: 9, left: '50%', transform: 'translateX(-50%)',
+          width: 108, height: 30, borderRadius: 22, background: '#000', zIndex: 50, pointerEvents: 'none' }}/>}
+        <Comp go={go} lang={lang} setLang={setLang} />
+      </div>
+    );
+    if (captura) return <div style={{ position: 'fixed', top: 0, left: 0 }}>{tela}</div>;
+    return (
+      <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {tela}
+      </div>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<TelaUnica/>);
+</script>
+</body>
+</html>

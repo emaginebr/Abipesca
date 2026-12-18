@@ -8,8 +8,10 @@ A constitution do projeto está em [`.specify/memory/constitution.md`](.specify/
 e é **inegociável**: leia-a antes de planejar ou implementar qualquer mudança e siga suas regras de
 stack, convenções, estrutura de pastas e responsabilidades dos agentes.
 
-- Componentes: backend (`backend/`) + frontend (`frontend/`, hoje ainda em `admin/` — `TODO(estrutura)`) + mobile (`mobile/`); APIs externas via submodules somente leitura
+- Componentes: backend (`backend/`) + frontend (`frontend/`, hoje ainda em `admin/` — `TODO(estrutura)`) + mobile (`mobile/`, **legado**); APIs externas via submodules somente leitura
 - Agentes: `dotnet-developer` → `backend/`; `react-developer` → `frontend/`; `dotnet-mobile-developer` → `mobile/`; `qa-developer` → testes; `ux-designer` → design; `devops-engineer` → infra/deploy (Kubernetes); `analyst` → `docs/`
+- **Mobile .NET MAUI (`mobile/`) é LEGADO e será abandonado**: não criar funcionalidades novas nele;
+  só correções pontuais quando o usuário pedir. Funcionalidades novas vão para backend + frontend.
 - Alterações na constitution só via `/speckit.constitution` (ou `/generate-constitution`).
 - Commits com prefixo `fix:` por padrão (GitVersion); outro prefixo (`feat:`, `major:`...) só quando o
   usuário pedir.
@@ -83,7 +85,7 @@ All APIs share:
 
 - .NET 8 Clean Architecture (`Abipesca.DTO/Infra.Interfaces/Domain/Infra/Application/API/Tests`), EF Core + PostgreSQL
 - Auth per skill `dotnet-auth`; the JWT keeps `iss=NAuth`, `aud=NAuth.API` and NAuth-style claims
-  (`userId`, `isAdmin`, roles, `tenant_id`) because NNews/Bazzuca (read-only submodules) validate it
+  (`userId`, `isAdmin`, roles) because NNews/Bazzuca (read-only submodules) validate it
 - Own tables `app_users`, `app_roles`, `app_user_roles`, `password_resets` (EF migrations, applied on startup;
   a data migration copies NAuth `users`/`roles`/`user_roles` once, preserving ids)
 - **Never** reference NAuth or zTools from `backend/`, `admin/` or `mobile/`
@@ -118,6 +120,10 @@ The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
 - **Path alias**: `@/*` maps to `admin/src/*` (configured in vite.config.ts and tsconfig)
 
 ## Versioning
+
+> **Regra de commits:** todo commit DEVE usar o prefixo **`fix:`** (escopo opcional, ex.: `fix(admin): ...`),
+> **a menos que o usuário peça explicitamente outro** (`feat:`, `major:`, `breaking:`, `!`...).
+> Não escolha outro prefixo por conta própria, mesmo que a mudança pareça uma funcionalidade nova.
 
 GitVersion with ContinuousDelivery mode. Commit message prefixes control version bumps:
 - `major:` / `breaking:` or any type with `!` (e.g. `feat(api)!:`) → major bump

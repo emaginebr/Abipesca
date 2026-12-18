@@ -37,7 +37,8 @@ Gates da constitution do Abipesca (`.specify/memory/constitution.md`):
       mudanças necessárias listadas para o usuário
 - [ ] **Sem dependências legadas**: NAuth, nauth-react e zTools não são reintroduzidos; nada novo de
       NNews/Bazzuca
-- [ ] **Estrutura**: código só em `backend/`, `frontend/` ou `mobile/` (cada componente na sua pasta)
+- [ ] **Estrutura**: código só em `backend/`, `backoffice/`, `app/` ou `mobile/` (cada componente na sua
+      pasta; `backoffice/` e `app/` não importam um do outro)
 - [ ] **Sem multi-tenant**: nenhum identificador de organização em token, configuração, dados ou requisições
 - [ ] **Mobile legado**: nenhuma funcionalidade nova em `mobile/` (MAUI) — só correções pedidas
 - [ ] **Skills obrigatórias**: entidades/funcionalidades seguem as skills da tabela da constitution
@@ -89,7 +90,7 @@ backend/
 │   └── api/
 └── tests/
 
-frontend/
+backoffice/   # e/ou app/ (projetos React independentes)
 ├── src/
 │   ├── components/
 │   ├── pages/

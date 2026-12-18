@@ -1,0 +1,248 @@
+/* ============================================================
+   ABIPESCA — Colors & Type
+   Source: brand book ("Manual de Identidade Visual ABIPESCA")
+   Fonts: Poppins (titles) + Inter (body) — both via Google Fonts
+   ============================================================ */
+
+/* Fontes da marca — arquivos TTF locais em ../fonts/ */
+@font-face { font-family: 'Poppins'; font-weight: 100; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-Thin.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 100; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-ThinItalic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 200; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-ExtraLight.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 200; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-ExtraLightItalic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 300; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-Light.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 300; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-LightItalic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-Regular.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-Italic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-Medium.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 500; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-MediumItalic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-SemiBold.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-SemiBoldItalic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-Bold.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-BoldItalic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 800; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-ExtraBold.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 800; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-ExtraBoldItalic.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 900; font-style: normal; font-display: swap; src: url("../fonts/poppins/Poppins-Black.ttf") format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 900; font-style: italic; font-display: swap; src: url("../fonts/poppins/Poppins-BlackItalic.ttf") format('truetype'); }
+
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-style: normal; font-display: swap; src: url("../fonts/inter/variable/Inter-Variable.ttf") format('truetype-variations'); }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-style: italic; font-display: swap; src: url("../fonts/inter/variable/Inter-Italic-Variable.ttf") format('truetype-variations'); }
+
+:root {
+  /* ----- Brand palette (paleta principal) ----- */
+  --abi-verde:           #009E7F;  /* Verde ABIPESCA  — primary */
+  --abi-verde-claro:     #66CDAA;  /* Verde claro     — accent  */
+  --abi-amarelo:         #FFC72C;  /* Amarelo         — call-to-action highlights */
+  --abi-amarelo-claro:   #FFE8B5;  /* Amarelo claro CL */
+  --abi-amarelo-fundo:   #FDF4E0;  /* Amarelo fundo   — soft surface */
+  --abi-bege-claro:      #F3F1E6;  /* Bege claro      — surface */
+  --abi-cinza-claro:     #E5E7EB;  /* Cinza claro     — borders */
+  --abi-cinza-escuro:    #6B7280;  /* Cinza escuro    — secondary text */
+  --abi-azul:            #004E7C;  /* Azul            — credibility */
+  --abi-azul-marinho:    #001D35;  /* Azul marinho    — deep text */
+
+  /* ----- Verde scale (100→20) ----- */
+  --abi-verde-100: #009E7F;
+  --abi-verde-80:  #33B196;
+  --abi-verde-60:  #66C5AC;
+  --abi-verde-40:  #99D8C2;
+  --abi-verde-20:  #CCEBD9;
+
+  /* ----- Amarelo scale ----- */
+  --abi-amarelo-100: #FFC72C;
+  --abi-amarelo-80:  #FFD256;
+  --abi-amarelo-60:  #FFDD80;
+  --abi-amarelo-40:  #FFE8AA;
+  --abi-amarelo-20:  #FFF3D5;
+
+  /* ----- Azul scale ----- */
+  --abi-azul-100: #004E7C;
+  --abi-azul-80:  #336F92;
+  --abi-azul-60:  #6691AB;
+  --abi-azul-40:  #99B3C5;
+  --abi-azul-20:  #CCD9E2;
+
+  /* ----- Cinza scale ----- */
+  --abi-cinza-100: #6B7280;
+  --abi-cinza-80:  #898E99;
+  --abi-cinza-60:  #A6AAB2;
+  --abi-cinza-40:  #C3C7CC;
+  --abi-cinza-20:  #E1E3E5;
+
+  /* ----- Semantic ----- */
+  --abi-bg:            #FFFFFF;
+  --abi-bg-soft:       var(--abi-bege-claro);     /* warm institutional surface */
+  --abi-bg-mint:       #EAF7F1;                   /* tinted-green panel        */
+  --abi-fg:            var(--abi-azul-marinho);   /* default body text         */
+  --abi-fg-strong:     var(--abi-azul-marinho);   /* headlines                 */
+  --abi-fg-soft:       var(--abi-cinza-escuro);   /* meta / secondary          */
+  --abi-fg-muted:      var(--abi-cinza-60);
+  --abi-fg-on-dark:    #FFFFFF;
+  --abi-border:        var(--abi-cinza-claro);
+  --abi-border-strong: var(--abi-cinza-60);
+  --abi-divider:       #EEF1F0;
+
+  /* States */
+  --abi-success: #009E7F;
+  --abi-warning: #F4B400;
+  --abi-danger:  #D7263D;
+  --abi-info:    #004E7C;
+
+  /* ----- Type families ----- */
+  --abi-font-display: 'Poppins', system-ui, -apple-system, sans-serif;
+  --abi-font-body:    'Inter',   system-ui, -apple-system, sans-serif;
+
+  /* Tracking — per brand directive (titles use tight tracking) */
+  --abi-tracking-display: -0.03em;   /* ~ -1.5px on a 48px headline */
+  --abi-tracking-body:    -0.005em;
+  --abi-tracking-eyebrow:  0.08em;
+
+  /* ----- Spacing scale (4 px base) ----- */
+  --abi-space-1:  4px;
+  --abi-space-2:  8px;
+  --abi-space-3:  12px;
+  --abi-space-4:  16px;
+  --abi-space-5:  20px;
+  --abi-space-6:  24px;
+  --abi-space-8:  32px;
+  --abi-space-10: 40px;
+  --abi-space-12: 48px;
+  --abi-space-16: 64px;
+  --abi-space-20: 80px;
+
+  /* ----- Radii (mix of soft + pill, per brand)  ----- */
+  --abi-radius-xs: 6px;
+  --abi-radius-sm: 10px;
+  --abi-radius-md: 14px;
+  --abi-radius-lg: 20px;
+  --abi-radius-xl: 28px;
+  --abi-radius-pill: 999px;
+
+  /* ----- Elevation ----- */
+  --abi-shadow-1: 0 1px 2px rgba(0, 29, 53, 0.04), 0 1px 3px rgba(0, 29, 53, 0.06);
+  --abi-shadow-2: 0 4px 12px rgba(0, 29, 53, 0.06), 0 2px 4px rgba(0, 29, 53, 0.04);
+  --abi-shadow-3: 0 14px 32px rgba(0, 29, 53, 0.10), 0 4px 10px rgba(0, 29, 53, 0.05);
+  --abi-shadow-focus: 0 0 0 4px rgba(0, 158, 127, 0.22);
+
+  /* ----- Motion ----- */
+  --abi-ease:       cubic-bezier(.2,.7,.2,1);
+  --abi-dur-fast:   140ms;
+  --abi-dur-base:   220ms;
+  --abi-dur-slow:   420ms;
+}
+
+/* ============================================================
+   Semantic typography
+   Hierarchy — per brand book
+     Título    : Poppins Bold   48 / 56 px
+     Subtítulo : Poppins Semibold 20 / 28 px
+     Texto     : Inter Regular  16 / 24 px
+   ============================================================ */
+
+.abi-eyebrow,
+.abi h-eyebrow {
+  font-family: var(--abi-font-display);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: var(--abi-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--abi-verde);
+}
+
+.abi-h1 {
+  font-family: var(--abi-font-display);
+  font-weight: 700;
+  font-size: clamp(40px, 5vw, 56px);
+  line-height: 1.08;
+  letter-spacing: var(--abi-tracking-display);
+  color: var(--abi-fg-strong);
+  text-wrap: pretty;
+}
+
+.abi-h2 {
+  font-family: var(--abi-font-display);
+  font-weight: 700;
+  font-size: clamp(30px, 3.6vw, 40px);
+  line-height: 1.12;
+  letter-spacing: var(--abi-tracking-display);
+  color: var(--abi-fg-strong);
+}
+
+.abi-h3 {
+  font-family: var(--abi-font-display);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: var(--abi-tracking-display);
+  color: var(--abi-fg-strong);
+}
+
+.abi-h4 {
+  font-family: var(--abi-font-display);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: var(--abi-tracking-display);
+  color: var(--abi-fg-strong);
+}
+
+.abi-subtitle {
+  font-family: var(--abi-font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: var(--abi-tracking-display);
+  color: var(--abi-fg-strong);
+}
+
+.abi-lead,
+.abi-p-lead {
+  font-family: var(--abi-font-body);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--abi-fg);
+}
+
+.abi-p,
+.abi-body {
+  font-family: var(--abi-font-body);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: var(--abi-tracking-body);
+  color: var(--abi-fg);
+}
+
+.abi-small,
+.abi-meta {
+  font-family: var(--abi-font-body);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--abi-fg-soft);
+}
+
+.abi-quote {
+  font-family: var(--abi-font-body);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--abi-fg);
+}
+
+/* Highlighted phrase inside a heading — green or yellow accent
+   Used pervasively in the brand book ("para um *mar* de oportunidades") */
+.abi-accent { color: var(--abi-verde); }
+.abi-accent-yellow { color: var(--abi-amarelo); }
+
+/* Yellow underline mark beneath a heading block (reused throughout the book) */
+.abi-rule {
+  display: block;
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--abi-amarelo);
+  margin: 12px 0 16px;
+}

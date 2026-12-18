@@ -41,5 +41,9 @@ public abstract class AbipescaControllerBase : ControllerBase
         {
             return Conflict(ErrorResult.Of(ex.Message));
         }
+        catch (ServiceUnavailableException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, ErrorResult.Of(ex.Message));
+        }
     }
 }

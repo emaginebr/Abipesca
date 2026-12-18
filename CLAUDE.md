@@ -8,7 +8,7 @@ A constitution do projeto está em [`.specify/memory/constitution.md`](.specify/
 e é **inegociável**: leia-a antes de planejar ou implementar qualquer mudança e siga suas regras de
 stack, convenções, estrutura de pastas e responsabilidades dos agentes.
 
-- Componentes: backend (`backend/`) + frontend (`frontend/`, hoje ainda em `admin/` — `TODO(estrutura)`) + mobile (`mobile/`, **legado**); APIs externas via submodules somente leitura
+- Componentes: backend (`backend/`) + frontend (`frontend/`, painel admin servido em `/admin`) + mobile (`mobile/`, **legado**); APIs externas via submodules somente leitura
 - Agentes: `dotnet-developer` → `backend/`; `react-developer` → `frontend/`; `dotnet-mobile-developer` → `mobile/`; `qa-developer` → testes; `ux-designer` → design; `devops-engineer` → infra/deploy (Kubernetes); `analyst` → `docs/`
 - **Mobile .NET MAUI (`mobile/`) é LEGADO e será abandonado**: não criar funcionalidades novas nele;
   só correções pontuais quando o usuário pedir. Funcionalidades novas vão para backend + frontend.
@@ -24,7 +24,7 @@ Submodule directories: `NNews/`, `BazzucaMedia/`, `nnews-react/` (all to be disc
 
 ## Common Commands
 
-### Admin Frontend (in `admin/`)
+### Frontend (in `frontend/`)
 ```bash
 npm install          # Install dependencies
 npm run dev          # Dev server at http://localhost:5173
@@ -70,11 +70,11 @@ All APIs share:
 └── JWT_SECRET (shared JWT validation)
 ```
 
-### Admin Frontend (`admin/`)
+### Frontend (`frontend/`) — admin panel
 
 - React 19 + Vite 7 + TypeScript 5.9 + Tailwind 3.4
 - Base URL: `/admin/` (set in vite.config.ts and BrowserRouter basename)
-- Three nested providers: own `AuthProvider` (`src/contexts/AuthContext.tsx`) → `NNewsProvider` → `BazzucaProvider`
+- Three nested providers: own `AuthProvider` (`src/Contexts/AuthContext.tsx`) → `NNewsProvider` → `BazzucaProvider`
 - Auth token from `useAuth()` is passed as `authHeaders` to NNews and Bazzuca providers via `useMemo`
 - Local npm packages linked via `file:` references in package.json
 - API calls use relative paths (`/api/abipesca`, `/api/nnews`, `/api/bazzuca`), proxied by nginx in Docker
@@ -89,7 +89,7 @@ All APIs share:
   a data migration copies NAuth `users`/`roles`/`user_roles` once, preserving ids)
 - File storage: S3/DigitalOcean Spaces via skill `dotnet-s3` (`IS3AppService`, config `S3__*`; disabled when
   `S3__BucketName` is empty). Internal only for now — no endpoint exposes it
-- **Never** reference NAuth or zTools from `backend/`, `admin/` or `mobile/`
+- **Never** reference NAuth or zTools from `backend/`, `frontend/` or `mobile/`
 
 ### .NET APIs (submodules)
 
@@ -109,7 +109,7 @@ Each API follows the same pattern:
 
 The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
 1. Builds nnews-react → bazzuca-react → admin (sequentially, as they depend on each other)
-2. Copies `admin/dist` to nginx and serves it
+2. Copies `frontend/dist` to nginx (served under `/admin`) and serves it
 
 ## Key Conventions
 
@@ -117,11 +117,11 @@ The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
 - **Dark mode**: Tailwind `class` strategy (`dark:` prefix)
 - **Protected routes**: `ProtectedRoute` component stores redirect in `sessionStorage('redirectAfterLogin')`
 - **Exports**: Named exports for most page components; default exports for SearchUsersPage, RolesPage, UserEditPage
-- **Path alias**: `@/*` maps to `admin/src/*` (configured in vite.config.ts and tsconfig)
+- **Path alias**: `@/*` maps to `frontend/src/*` (configured in vite.config.ts and tsconfig)
 
 ## Versioning
 
-> **Regra de commits:** todo commit DEVE usar o prefixo **`fix:`** (escopo opcional, ex.: `fix(admin): ...`),
+> **Regra de commits:** todo commit DEVE usar o prefixo **`fix:`** (escopo opcional, ex.: `fix(frontend): ...`),
 > **a menos que o usuário peça explicitamente outro** (`feat:`, `major:`, `breaking:`, `!`...).
 > Não escolha outro prefixo por conta própria, mesmo que a mudança pareça uma funcionalidade nova.
 
@@ -129,7 +129,7 @@ GitVersion with ContinuousDelivery mode. Commit message prefixes control version
 - `major:` / `breaking:` or any type with `!` (e.g. `feat(api)!:`) → major bump
 - `feat:` / `feature:` / `minor:` → minor bump
 - `fix:` / `patch:` → patch bump (project default)
-- Optional scope in parentheses: `fix(admin): ...`
+- Optional scope in parentheses: `fix(frontend): ...`
 - `+semver: skip` → no bump
 
 Every push to `main` runs **Version and Tag** (creates tag `vX.Y.Z`) and then **Create Release**

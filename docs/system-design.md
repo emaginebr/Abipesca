@@ -64,8 +64,8 @@ graph TB
 ```mermaid
 graph LR
     B["nnews-react<br/>npm run build"] --> C["bazzuca-react<br/>npm run build"]
-    C --> D["admin/<br/>npm run build"]
-    D --> E["Nginx<br/>serves admin/dist"]
+    C --> D["frontend/<br/>npm run build"]
+    D --> E["Nginx<br/>serves frontend/dist at /admin"]
 
     style B fill:#0693e3,color:#fff
     style C fill:#0693e3,color:#fff

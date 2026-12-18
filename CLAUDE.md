@@ -8,10 +8,10 @@ A constitution do projeto está em [`.specify/memory/constitution.md`](.specify/
 e é **inegociável**: leia-a antes de planejar ou implementar qualquer mudança e siga suas regras de
 stack, convenções, estrutura de pastas e responsabilidades dos agentes.
 
-- Componentes: backend (`backend/`) + frontend (`frontend/`, painel admin servido em `/admin`) + mobile (`mobile/`, **legado**); APIs externas via submodules somente leitura
-- Agentes: `dotnet-developer` → `backend/`; `react-developer` → `frontend/`; `dotnet-mobile-developer` → `mobile/`; `qa-developer` → testes; `ux-designer` → design; `devops-engineer` → infra/deploy (Kubernetes); `analyst` → `docs/`
+- Componentes: backend (`backend/`) + backoffice (`backoffice/`, painel admin servido em `/backoffice`; `/admin` redireciona) + app (`app/`, PWA ABIPESCA Conecta servido em `/app`) + mobile (`mobile/`, **legado**); APIs externas via submodules somente leitura
+- Agentes: `dotnet-developer` → `backend/`; `react-developer` → `backoffice/` e `app/`; `dotnet-mobile-developer` → `mobile/`; `qa-developer` → testes; `ux-designer` → design; `devops-engineer` → infra/deploy (Kubernetes); `analyst` → `docs/`
 - **Mobile .NET MAUI (`mobile/`) é LEGADO e será abandonado**: não criar funcionalidades novas nele;
-  só correções pontuais quando o usuário pedir. Funcionalidades novas vão para backend + frontend.
+  só correções pontuais quando o usuário pedir. Funcionalidades novas vão para backend + backoffice/app.
 - Alterações na constitution só via `/speckit.constitution` (ou `/generate-constitution`).
 - Commits com prefixo `fix:` por padrão (GitVersion); outro prefixo (`feat:`, `major:`...) só quando o
   usuário pedir.
@@ -24,12 +24,21 @@ Submodule directories: `NNews/`, `BazzucaMedia/`, `nnews-react/` (all to be disc
 
 ## Common Commands
 
-### Frontend (in `frontend/`)
+### Backoffice (in `backoffice/`)
 ```bash
 npm install          # Install dependencies
-npm run dev          # Dev server at http://localhost:5173
-npm run build        # TypeScript check + Vite production build
+npm run dev          # Dev server at http://localhost:5173/backoffice/
+npm run build        # TypeScript check + Vite production build (dist/)
 npm run preview      # Preview production build
+```
+
+### App Conecta (in `app/`)
+```bash
+npm install          # Install dependencies
+npm run dev          # Dev server at http://localhost:5173/app/
+npm run build        # Type check + Vite build with PWA (dist/)
+npm run preview      # Preview production build
+npm run test         # Vitest
 ```
 
 ### Backend (in `backend/`)
@@ -60,7 +69,8 @@ npm run type-check     # TypeScript only
 
 ```
 Nginx (:80)
-├── /admin       → React SPA (built inside docker/nginx/Dockerfile)
+├── /backoffice  → React SPA admin panel from backoffice/ (/admin → 301 /backoffice)
+├── /app         → ABIPESCA Conecta PWA for members from app/
 ├── /api/abipesca/ → abipesca-api:8080 (own backend - auth, users, roles)
 ├── /api/nnews/  → nnews-api:8080  (NNews - articles, categories, tags)
 └── /api/bazzuca/→ bazzuca-api:8080 (BazzucaMedia - clients, posts, calendar)
@@ -70,10 +80,21 @@ All APIs share:
 └── JWT_SECRET (shared JWT validation)
 ```
 
-### Frontend (`frontend/`) — admin panel
+### App Conecta (`app/`, served at `/app`)
+
+- Independent React + Vite project (base `/app/`, output `app/dist/`); never imports from
+  `backoffice/` (and vice versa). Ported from the prototype in `design/prototipo-conecta/` (visual source of truth)
+- PWA per skill `react-pwa` (scope `/app/`, update prompt, API never cached by the service worker);
+  last seen news cached by the app in localStorage for offline use
+- Own copy of `AuthProvider`/`authService`; same session as the backoffice through the shared
+  localStorage key `abipesca_token` (change it in both projects or neither); news from the backend's
+  public `/news` routes. BI and Alerts screens of the prototype are not implemented yet
+
+### Backoffice (`backoffice/`) — admin panel
 
 - React 19 + Vite 7 + TypeScript 5.9 + Tailwind 3.4
-- Base URL: `/admin/` (set in vite.config.ts and BrowserRouter basename)
+- Base URL: `/backoffice/` (set in vite.config.ts and BrowserRouter basename); nginx redirects old
+  `/admin/...` links (301, same path and query). `App__FrontendUrl` points to `/backoffice`
 - Three nested providers: own `AuthProvider` (`src/Contexts/AuthContext.tsx`) → `NNewsProvider` → `BazzucaProvider`
 - Auth token from `useAuth()` is passed as `authHeaders` to NNews and Bazzuca providers via `useMemo`
 - Local npm packages linked via `file:` references in package.json
@@ -94,7 +115,7 @@ All APIs share:
   `NewsEditor` (role `editor` or admin), public routes `/news`, `/news/{slug}`; HTML sanitized server-side;
   scheduled articles published by a background job (`News__SchedulerIntervalSeconds`). Replaces NNews;
   the legacy NNews tables are left untouched
-- **Never** reference NAuth or zTools from `backend/`, `frontend/` or `mobile/`
+- **Never** reference NAuth or zTools from `backend/`, `backoffice/`, `app/` or `mobile/`
 
 ### .NET APIs (submodules)
 
@@ -113,8 +134,9 @@ Each API follows the same pattern:
 ### Docker Build Chain
 
 The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
-1. Builds nnews-react → bazzuca-react → admin (sequentially, as they depend on each other)
-2. Copies `frontend/dist` to nginx (served under `/admin`) and serves it
+1. Stage `app-build`: builds `app/` alone
+2. Stage `backoffice-build`: nnews-react → bazzuca-react → `backoffice/` (sequential, they depend on each other)
+3. Copies `backoffice/dist` (served under `/backoffice`) and `app/dist` (served under `/app`) to nginx
 
 ## Key Conventions
 
@@ -122,11 +144,11 @@ The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
 - **Dark mode**: Tailwind `class` strategy (`dark:` prefix)
 - **Protected routes**: `ProtectedRoute` component stores redirect in `sessionStorage('redirectAfterLogin')`
 - **Exports**: Named exports for most page components; default exports for SearchUsersPage, RolesPage, UserEditPage
-- **Path alias**: `@/*` maps to `frontend/src/*` (configured in vite.config.ts and tsconfig)
+- **Path alias**: `@/*` maps to `src/*` of each project (configured in vite.config.ts and tsconfig)
 
 ## Versioning
 
-> **Regra de commits:** todo commit DEVE usar o prefixo **`fix:`** (escopo opcional, ex.: `fix(frontend): ...`),
+> **Regra de commits:** todo commit DEVE usar o prefixo **`fix:`** (escopo opcional, ex.: `fix(backoffice): ...`),
 > **a menos que o usuário peça explicitamente outro** (`feat:`, `major:`, `breaking:`, `!`...).
 > Não escolha outro prefixo por conta própria, mesmo que a mudança pareça uma funcionalidade nova.
 
@@ -134,7 +156,7 @@ GitVersion with ContinuousDelivery mode. Commit message prefixes control version
 - `major:` / `breaking:` or any type with `!` (e.g. `feat(api)!:`) → major bump
 - `feat:` / `feature:` / `minor:` → minor bump
 - `fix:` / `patch:` → patch bump (project default)
-- Optional scope in parentheses: `fix(frontend): ...`
+- Optional scope in parentheses: `fix(backoffice): ...`
 - `+semver: skip` → no bump
 
 Every push to `main` runs **Version and Tag** (creates tag `vX.Y.Z`) and then **Create Release**

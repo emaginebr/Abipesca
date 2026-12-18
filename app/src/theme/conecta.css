@@ -1,0 +1,134 @@
+/* ============================================================
+   ABIPESCA Conecta — fonts and base styles
+   Fonts: Poppins (titles) + Inter static (text), SIL OFL 1.1 — files in app/public/fonts
+   ============================================================ */
+
+/* Paths are relative to publicDir (app/public); Vite prefixes the /app/ base at build time */
+@font-face { font-family: 'Poppins'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/Poppins-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/Poppins-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/Poppins-Bold.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/Inter-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-weight: 400; font-style: italic; font-display: swap; src: url('/fonts/Inter-Italic.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/Inter-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/Inter-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/Inter-Bold.ttf') format('truetype'); }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-conecta-bege-escuro font-conecta-body text-conecta-marinho antialiased;
+    letter-spacing: -0.005em;
+    min-height: 100dvh;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-conecta-display;
+  }
+
+  :focus-visible {
+    outline: 3px solid #00866C;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Keeps the prototype's visual size while the touch target is at least 44x44 px */
+  .conecta-hit {
+    position: relative;
+  }
+  .conecta-hit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+
+  /* Horizontal chip rail without a visible scrollbar */
+  .conecta-rail {
+    scrollbar-width: none;
+  }
+  .conecta-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Sanitized article HTML (rendered through DOMPurify) */
+  .conecta-prose {
+    @apply font-conecta-body text-[15px] leading-[1.65] text-conecta-marinho;
+    overflow-wrap: anywhere;
+  }
+  .conecta-prose > * + * {
+    margin-top: 14px;
+  }
+  .conecta-prose h2,
+  .conecta-prose h3,
+  .conecta-prose h4 {
+    @apply font-conecta-display font-bold tracking-conecta-title text-conecta-marinho;
+    margin-top: 24px;
+    line-height: 1.25;
+  }
+  .conecta-prose h2 { font-size: 21px; }
+  .conecta-prose h3 { font-size: 18px; }
+  .conecta-prose h4 { font-size: 16px; }
+  .conecta-prose a {
+    @apply font-semibold text-conecta-verde-texto underline underline-offset-2;
+  }
+  .conecta-prose ul { list-style: disc; padding-left: 1.25rem; }
+  .conecta-prose ol { list-style: decimal; padding-left: 1.25rem; }
+  .conecta-prose li + li { margin-top: 6px; }
+  .conecta-prose blockquote {
+    @apply rounded-conecta-card bg-white italic;
+    border-left: 4px solid #FFC72C;
+    padding: 16px 16px 16px 18px;
+    margin: 20px 0;
+  }
+  .conecta-prose img {
+    @apply rounded-conecta-md;
+    max-width: 100%;
+    height: auto;
+    margin: 18px auto;
+  }
+  .conecta-prose figure figcaption {
+    @apply text-[12px] text-conecta-cinza-texto;
+    margin-top: 6px;
+    text-align: center;
+  }
+  .conecta-prose table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .conecta-prose th,
+  .conecta-prose td {
+    border: 1px solid #E5E7EB;
+    padding: 6px 8px;
+  }
+  .conecta-prose pre {
+    overflow-x: auto;
+    font-size: 13px;
+  }
+  .conecta-prose hr {
+    border: 0;
+    border-top: 1px solid #E5E7EB;
+  }
+}

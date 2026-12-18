@@ -37,7 +37,7 @@ public class AuthServiceTests
 
         _sut = new AuthService(
             _users.Object, _resets.Object, _hash.Object, _jwt.Object, _mail.Object,
-            Options.Create(new AppSettings { FrontendUrl = "http://localhost/admin/" }),
+            Options.Create(new AppSettings { FrontendUrl = "http://localhost/backoffice/" }),
             new FixedTimeProvider(NOW),
             NullLogger<AuthService>.Instance,
             new RegisterInfoValidator(), new UpdateMeInfoValidator(),
@@ -183,7 +183,7 @@ public class AuthServiceTests
         stored!.ExpiresAt.Should().Be(NOW.AddHours(1));
         stored.TokenHash.Should().MatchRegex("^[0-9a-f]{64}$");
         sent.Should().NotBeNull();
-        var prefix = "http://localhost/admin/reset-password/";
+        var prefix = "http://localhost/backoffice/reset-password/";
         var link = sent!.Text!.Split('\n').Single(l => l.StartsWith(prefix));
         var token = link[prefix.Length..];
         token.Should().MatchRegex("^[A-Za-z0-9_-]{43}$"); // 32 bytes Base64Url without padding

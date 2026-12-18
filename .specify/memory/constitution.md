@@ -1,4 +1,16 @@
 <!--
+Sync Impact Report (1.5.0)
+- Version change: 1.4.1 → 1.5.0 (MINOR: frontend/ dividido em dois projetos independentes,
+  backoffice/ e app/; painel passa de /admin para /backoffice, com /admin redirecionando)
+- Princípios modificados: III. Estrutura do Repositório (backoffice/ e app/ no lugar de frontend/;
+  regra de independência entre os dois); IV. Responsabilidades dos Agentes (react-developer →
+  backoffice/ e app/); V. Regras Gerais (secrets em código cliente)
+- Seções: "Frontend (`frontend/`)" → "Backoffice (`backoffice/`)"; adicionada "App Conecta (`app/`)";
+  Infraestrutura e Deploy (imagem abipesca-web serve /backoffice e /app; /admin → /backoffice)
+- Templates: ✅ .specify/templates/plan-template.md, ✅ .specify/templates/tasks-template.md,
+  ✅ CLAUDE.md, ✅ .claude/agents/*.md; specs antigas (001–005) mantidas como histórico
+- TODOs: nenhum
+
 Sync Impact Report (1.4.1)
 - Version change: 1.4.0 → 1.4.1 (PATCH: TODO(estrutura) concluído — admin/ renomeado para frontend/,
   Contexts/ e Services/ com o casing exigido; nenhuma regra nova)
@@ -113,7 +125,7 @@ Para implementação de novas entidades e funcionalidades, as seguintes skills *
 | **dotnet-auth** | Autenticação de usuários no backend (JWT, cadastro, login, `me`, senha, papéis) | `/dotnet-auth` |
 | **dotnet-mailersend** | Envio de e-mail transacional (ex.: recuperação de senha) | `/dotnet-mailersend` |
 | **dotnet-s3** | Armazenamento de arquivos (S3/DigitalOcean Spaces) no backend | `/dotnet-s3` |
-| **react-architecture** | Criar Types, Service, Context, Hook e registrar Provider no frontend | `/react-architecture` |
+| **react-architecture** | Criar Types, Service, Context, Hook e registrar Provider no backoffice ou no app | `/react-architecture` |
 | **maui-architecture** | **Somente manutenção do app legado** (`mobile/`): correções em Models SQLite, ViewModels, Pages XAML, Shell e DI no `MauiProgram.cs` | `/maui-architecture` |
 | **k8s-deploy** | Configurar e operar o deploy no cluster Kubernetes | `/k8s-deploy` |
 
@@ -128,7 +140,8 @@ submodules.
 ```text
 /
 ├── backend/              # API .NET própria (dotnet-developer)
-├── frontend/             # aplicação web React — painel admin (react-developer)
+├── backoffice/           # painel administrativo React, servido em /backoffice (react-developer)
+├── app/                  # app ABIPESCA Conecta (PWA React para associados), servido em /app (react-developer)
 ├── mobile/               # app .NET MAUI — LEGADO, só manutenção (dotnet-mobile-developer)
 ├── NNews/ BazzucaMedia/ nnews-react/   # submodules (somente leitura, a descontinuar)
 ├── docker/               # Dockerfile do nginx, scripts/migrations do postgres (devops-engineer)
@@ -139,12 +152,17 @@ submodules.
 └── .github/workflows/    # pipelines (devops-engineer)
 ```
 
+- `backoffice/` e `app/` são projetos **independentes**: cada um tem seu `package.json`, suas
+  dependências, seus testes e seu build. **NENHUM** importa código da pasta do outro; o que for comum
+  (ex.: cliente de autenticação) é duplicado de forma mínima. A sessão é compartilhada pela mesma
+  origem e pela chave `abipesca_token` no localStorage — mudar essa chave exige mudar nos dois.
+
 - Os contratos entre componentes (DTOs ↔ types TypeScript / DTOs ↔ Models) DEVEM usar os mesmos
   nomes de propriedades em camelCase no JSON.
 - Cada componente tem build, testes e Dockerfile próprios dentro da sua pasta.
 - O app mobile .NET MAUI (`mobile/`) é **LEGADO e será abandonado**: **NÃO** criar funcionalidades
   novas nele; só correções pontuais quando o usuário pedir. Funcionalidades novas vão para backend +
-  frontend. A pasta permanece até a desativação definitiva do app.
+  backoffice/app. A pasta permanece até a desativação definitiva do app.
 
 ---
 
@@ -158,7 +176,7 @@ escopo DEVE declarar que ela está fora do escopo, indicar o agente responsável
 | `analyst` | Documentação, README, diagramas Mermaid; especificações e análise de requisitos | `docs/`, `README.md` |
 | `ux-designer` | Direção visual, design tokens, mockups HTML/CSS, specs de componentes, ícones/banners — **nunca** código `.tsx`/XAML | `design/`, `docs/design/` |
 | `dotnet-developer` | API .NET própria: Clean Architecture, EF Core, migrations, validação, autenticação, configuração | `backend/` |
-| `react-developer` | Frontend React + TypeScript: types, services, contexts, hooks, páginas, i18n, implementação dos designs do `ux-designer` | `frontend/` |
+| `react-developer` | Frontend React + TypeScript (backoffice e app): types, services, contexts, hooks, páginas, i18n, PWA, implementação dos designs do `ux-designer` | `backoffice/`, `app/` |
 | `dotnet-mobile-developer` | **Somente manutenção** do app .NET MAUI legado (correções pedidas pelo usuário, build do APK) — sem funcionalidades novas | `mobile/` |
 | `qa-developer` | Testes unitários (`<Solution>.Tests`) e testes de API (`<Solution>.ApiTests`) — só testes | projetos de teste em `backend/` |
 | `devops-engineer` | Infraestrutura: Dockerfiles, ambientes .NET (`dotnet-env`: `appsettings.{Ambiente}.json`, `docker-compose`, `.env`), deploy em produção no cluster Kubernetes (`k8s-deploy`), operação do cluster, DNS/Cloudflare, schema compartilhado do postgres | `deploy/`, `docker/`, `.github/workflows/`, `Dockerfile`s, `docker-compose*.yml`, `appsettings.*.json`, `.env.example`, `migrate.sh` |
@@ -181,7 +199,7 @@ Nenhum agente altera os submodules (ver **Submodules e Dependências Externas**)
 - **Docker** roda apenas dentro do WSL2 (skill `wsl-docker`) — **NÃO** existe `docker` no Windows;
   não tente executá-lo diretamente no PowerShell/Git Bash.
 - **Secrets** (connection strings, tokens, chaves) **NUNCA** entram no Git, em logs ou no código
-  cliente (frontend/mobile).
+  cliente (backoffice/app/mobile).
 - **Versionamento** com GitVersion (`GitVersion.yml` + workflows `version-tag.yml` e
   `create-release.yml`, gerados pela skill `gitversion`).
 - **Commits** usam o prefixo **`fix:`** (patch) por padrão. Outro prefixo — `feat:` (minor),
@@ -302,10 +320,12 @@ catch (Exception ex) { return StatusCode(500, ex.Message); }
 
 ---
 
-## Frontend (`frontend/`)
+## Backoffice (`backoffice/`)
 
 Responsável: `react-developer` (design: `ux-designer`). Painel administrativo web (servido em
-`/admin/`) que consome as APIs dos submodules e do backend próprio.
+`/backoffice/`; endereços antigos sob `/admin` redirecionam com 301 para o mesmo caminho) que consome
+as APIs dos submodules e do backend próprio. As regras desta seção (stack, casing, convenções,
+segurança, variáveis) valem também para o `app/`, salvo o que a seção do App disser.
 
 ### Stack Tecnológica
 
@@ -357,7 +377,7 @@ Responsável: `react-developer` (design: `ux-designer`). Painel administrativo w
 
 ### Autenticação e Segurança
 
-- Login pelo backend próprio (`/api/abipesca/auth`) via `AuthProvider`/`useAuth()` do admin; **NÃO** usar `nauth-react`.
+- Login pelo backend próprio (`/api/abipesca/auth`) via `AuthProvider`/`useAuth()` (cada projeto com o seu); **NÃO** usar `nauth-react`.
 - Header `Authorization: Bearer {token}` em toda chamada autenticada.
 - Ao receber **401**, limpar a sessão e redirecionar para o login; rotas protegidas usam
   `ProtectedRoute` (guarda o destino em `sessionStorage('redirectAfterLogin')`).
@@ -372,17 +392,34 @@ Responsável: `react-developer` (design: `ux-designer`). Painel administrativo w
 | Variável | Obrigatória | Descrição |
 |---|---|---|
 | `VITE_API_URL` | Não | URL base das APIs (vazio = mesma origem) |
-| `VITE_SITE_BASENAME` | Não | Base path do React Router (padrão `/admin/`) |
+| `VITE_SITE_BASENAME` | Não | Base path do React Router (padrão `/backoffice/`) |
 
 **Prefixo obrigatório `VITE_`** — acessar via `import.meta.env.VITE_*`. **NÃO** usar `REACT_APP_`.
 
-### Checklist do Frontend
+### Checklist do Backoffice e do App
 
 - [ ] Utilizou a skill `react-architecture` para novas entidades
 - [ ] Imports respeitam o casing exato dos diretórios
 - [ ] Variáveis de ambiente usam prefixo `VITE_`
 - [ ] Textos de UI traduzidos (pt e en) via i18next
 - [ ] Telas novas seguem a especificação do `ux-designer`
+- [ ] Nenhum import cruza `backoffice/` ↔ `app/`
+
+## App Conecta (`app/`)
+
+Responsável: `react-developer` (design: `ux-designer`; referência visual em
+`design/prototipo-conecta/`). PWA para os associados, servido em `/app/`, que consome o backend
+próprio (auth e notícias públicas `/news`).
+
+- Mesma stack do backoffice (React 19, TS 5.9, Vite 7, Tailwind 3.4, i18next, Fetch API), **sem**
+  `nnews-react`/`bazzuca-react` e sem Axios.
+- PWA pela skill `react-pwa`: escopo `/app/`, aviso de nova versão, versão vinda do GitVersion
+  (`VITE_APP_VERSION`); o service worker **NUNCA** guarda respostas da API nem atende `/api`,
+  `/backoffice` ou `/admin`.
+- Cores e fontes do protótipo no Tailwind com prefixo `conecta-`; idioma pt/en (chave `conecta_lang`).
+- Conteúdo offline guardado pelo próprio app (localStorage, chaves `conecta_*`), apagado ao sair.
+- HTML de notícias sempre sanitizado no cliente antes de renderizar (além do servidor).
+- Testes com Vitest + Testing Library obrigatórios para services, cache e rotas protegidas.
 
 ---
 
@@ -465,7 +502,8 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `abipesca`.
 - Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
   pipeline em `.github/workflows/deploy-prod.yml` (imagens no GHCR + `kubectl apply -k`).
-- Imagens: `abipesca-api` (backend) e `abipesca-web` (frontend). As APIs dos submodules são
+- Imagens: `abipesca-api` (backend) e `abipesca-web` (nginx servindo `backoffice/` em `/backoffice` e
+  `app/` em `/app`, cada um gerado num stage próprio; `/admin` redireciona para `/backoffice`). As APIs dos submodules são
   publicadas a partir dos Dockerfiles dos próprios submodules, sem alterá-los.
 - Secrets exclusivos do projeto no GitHub com prefixo `ABIPESCA` (ex.:
   `ABIPESCA_CONNECTION_STRING` → `ConnectionStrings__Default`, `ABIPESCA_JWT_SECRET` → `Jwt__Secret`);
@@ -485,4 +523,4 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   princípios; desvios precisam de justificativa explícita no plano.
 - TODOs pendentes: nenhum.
 
-**Version**: 1.4.1 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18
+**Version**: 1.5.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18

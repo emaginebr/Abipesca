@@ -1,4 +1,11 @@
 <!--
+Sync Impact Report (2.1.0)
+- Version change: 2.0.0 → 2.1.0 (MINOR: imagem abipesca-web dividida em abipesca-backoffice e
+  abipesca-app, cada uma com Dockerfile na pasta do componente)
+- Seções: Infraestrutura e Deploy (imagens); Estrutura (docker/ só com postgres)
+- Templates: ✅ CLAUDE.md
+- TODOs: nenhum
+
 Sync Impact Report (2.0.0)
 - Version change: 1.6.0 → 2.0.0 (MAJOR: Princípio I redefinido — o projeto não tem mais submodules;
   BazzucaMedia/bazzuca-react removidos; redes sociais fora do escopo)
@@ -148,7 +155,7 @@ ficar fora da sua pasta, e a raiz contém só arquivos de repositório, document
 ├── backoffice/           # painel administrativo React, servido em /backoffice (react-developer)
 ├── app/                  # app ABIPESCA Conecta (PWA React para associados), servido em /app (react-developer)
 ├── mobile/               # app .NET MAUI — LEGADO, só manutenção (dotnet-mobile-developer)
-├── docker/               # Dockerfile do nginx, scripts/migrations do postgres (devops-engineer)
+├── docker/               # scripts/migrations do postgres (devops-engineer); Dockerfiles ficam em cada componente
 ├── docker-compose.yml    # stack local (devops-engineer)
 ├── design/               # assets e materiais de design (ux-designer)
 ├── docs/                 # documentação (analyst)
@@ -506,8 +513,11 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `abipesca`.
 - Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
   pipeline em `.github/workflows/deploy-prod.yml` (imagens no GHCR + `kubectl apply -k`).
-- Imagens: `abipesca-api` (backend) e `abipesca-web` (nginx servindo `backoffice/` em `/backoffice` e
-  `app/` em `/app`, cada um gerado num stage próprio; `/admin` redireciona para `/backoffice`).
+- Imagens: `abipesca-api` (backend), `abipesca-backoffice` (nginx servindo `backoffice/` em
+  `/backoffice`; `/admin` redireciona) e `abipesca-app` (nginx servindo `app/` em `/app`). Cada uma tem
+  `Dockerfile` e `nginx.conf` na pasta do componente (contexto de build = a pasta). Localmente o
+  `abipesca-backoffice` é a porta de entrada (:80) e encaminha `/api/abipesca` e `/app`; em produção o
+  ingress roteia cada caminho direto para o seu serviço.
 - Secrets exclusivos do projeto no GitHub com prefixo `ABIPESCA` (ex.:
   `ABIPESCA_CONNECTION_STRING` → `ConnectionStrings__Default`, `ABIPESCA_JWT_SECRET` → `Jwt__Secret`);
   a pipeline usa só o kubeconfig da ServiceAccount do projeto, **nunca** o kubeconfig de admin.
@@ -526,4 +536,4 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   princípios; desvios precisam de justificativa explícita no plano.
 - TODOs pendentes: nenhum.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18
+**Version**: 2.1.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18

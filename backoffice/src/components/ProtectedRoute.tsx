@@ -8,10 +8,12 @@ interface ProtectedRouteProps {
   redirectTo?: string;
   /** When true, non-admin users are sent to the dashboard. */
   requireAdmin?: boolean;
+  /** Role slug required to enter (admins always pass); others are sent to the dashboard. */
+  requireRole?: string;
 }
 
-export function ProtectedRoute({ children, redirectTo = ROUTES.LOGIN, requireAdmin = false }: ProtectedRouteProps) {
-  const { isAuthenticated, isAdmin, isLoading } = useAuth();
+export function ProtectedRoute({ children, redirectTo = ROUTES.LOGIN, requireAdmin = false, requireRole }: ProtectedRouteProps) {
+  const { isAuthenticated, isAdmin, isLoading, hasRole } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
@@ -33,6 +35,10 @@ export function ProtectedRoute({ children, redirectTo = ROUTES.LOGIN, requireAdm
   }
 
   if (requireAdmin && !isAdmin) {
+    return <Navigate to={ROUTES.DASHBOARD} replace />;
+  }
+
+  if (requireRole && !hasRole(requireRole)) {
     return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
 

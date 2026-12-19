@@ -1,9 +1,0 @@
-[submodule "nnews-react"]
-	path = nnews-react
-	url = https://github.com/emaginebr/nnews-react.git
-[submodule "BazzucaMedia"]
-	path = BazzucaMedia
-	url = https://github.com/emaginebr/BazzucaMedia.git
-[submodule "NNews"]
-	path = NNews
-	url = https://github.com/emaginebr/NNews

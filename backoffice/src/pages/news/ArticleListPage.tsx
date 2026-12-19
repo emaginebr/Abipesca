@@ -1,14 +1,6 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useArticles, AIArticleGenerator } from 'nnews-react';
-import type { Article } from 'nnews-react';
 import { useTranslation } from 'react-i18next';
-import { ADMIN_NAMESPACE } from '../../i18n';
-import { useLanguage } from '../../Contexts/LanguageContext';
-import { ROUTES } from '../../lib/constants';
-import { cn } from '../../lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -19,107 +11,253 @@ import {
   AlertCircle,
   Inbox,
   Trash2,
-  Sparkles,
+  Search,
+  X,
+  Send,
+  CalendarClock,
+  EyeOff,
+  Archive,
+  ArchiveRestore,
+  FileCheck,
+  Undo2,
+  type LucideIcon,
 } from 'lucide-react';
+import { ADMIN_NAMESPACE } from '../../i18n';
+import { useLanguage } from '../../Contexts/LanguageContext';
+import { ROUTES } from '../../lib/constants';
+import { cn } from '../../lib/utils';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import {
+  Modal,
+  ModalContent,
+  ModalHeader,
+  ModalFooter,
+  ModalTitle,
+  ModalDescription,
+  ModalClose,
+} from '../../components/ui/Modal';
+import { useNewsArticles } from '../../hooks/useNewsArticles';
+import { useNewsCategories } from '../../hooks/useNewsCategories';
+import { ArticleStatus, type ArticleAction, type ArticleSummaryInfo } from '../../types/news';
 
 const PAGE_SIZE = 10;
+const SEARCH_MIN = 2;
+const SEARCH_DEBOUNCE_MS = 400;
 
 const statusColors: Record<number, string> = {
-  0: 'bg-gray-100 text-gray-800',
-  1: 'bg-green-100 text-green-800',
-  2: 'bg-yellow-100 text-yellow-800',
-  3: 'bg-blue-100 text-blue-800',
-  4: 'bg-purple-100 text-purple-800',
+  [ArticleStatus.Draft]: 'bg-gray-100 text-gray-800',
+  [ArticleStatus.Review]: 'bg-yellow-100 text-yellow-800',
+  [ArticleStatus.Scheduled]: 'bg-blue-100 text-blue-800',
+  [ArticleStatus.Published]: 'bg-green-100 text-green-800',
+  [ArticleStatus.Archived]: 'bg-purple-100 text-purple-800',
 };
+
+/** UI actions on a row: the API transitions plus "schedule" (publish with a date) and "delete". */
+type RowAction = ArticleAction | 'schedule' | 'delete';
+
+interface RowActionDef {
+  action: RowAction;
+  icon: LucideIcon;
+  labelKey: string;
+  hover: string;
+}
+
+const ACTION_DEFS: Record<RowAction, Omit<RowActionDef, 'action'>> = {
+  publish: { icon: Send, labelKey: 'articles.actionPublish', hover: 'hover:text-green-600 hover:bg-green-50' },
+  schedule: { icon: CalendarClock, labelKey: 'articles.actionSchedule', hover: 'hover:text-blue-600 hover:bg-blue-50' },
+  submit: { icon: FileCheck, labelKey: 'articles.actionSubmit', hover: 'hover:text-yellow-600 hover:bg-yellow-50' },
+  reject: { icon: Undo2, labelKey: 'articles.actionReject', hover: 'hover:text-orange-600 hover:bg-orange-50' },
+  unpublish: { icon: EyeOff, labelKey: 'articles.actionUnpublish', hover: 'hover:text-orange-600 hover:bg-orange-50' },
+  archive: { icon: Archive, labelKey: 'articles.actionArchive', hover: 'hover:text-purple-600 hover:bg-purple-50' },
+  restore: { icon: ArchiveRestore, labelKey: 'articles.actionRestore', hover: 'hover:text-blue-600 hover:bg-blue-50' },
+  delete: { icon: Trash2, labelKey: 'articles.deleteTooltip', hover: 'hover:text-red-600 hover:bg-red-50' },
+};
+
+/** Actions allowed by the backend state machine (Article.cs) for each status. */
+const ACTIONS_BY_STATUS: Record<number, RowAction[]> = {
+  [ArticleStatus.Draft]: ['publish', 'schedule', 'submit', 'delete'],
+  [ArticleStatus.Review]: ['publish', 'schedule', 'reject', 'delete'],
+  [ArticleStatus.Scheduled]: ['publish', 'schedule', 'unpublish'],
+  [ArticleStatus.Published]: ['unpublish', 'archive'],
+  [ArticleStatus.Archived]: ['restore'],
+};
+
+const SUCCESS_KEYS: Record<Exclude<ArticleAction, 'publish'>, string> = {
+  unpublish: 'articles.unpublishedSuccess',
+  archive: 'articles.archivedSuccess',
+  restore: 'articles.restoredSuccess',
+  submit: 'articles.submittedSuccess',
+  reject: 'articles.rejectedSuccess',
+};
+
+/** Value for <input type="datetime-local"> in local time. */
+function toLocalInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 export function ArticleListPage() {
   const navigate = useNavigate();
   const { t } = useTranslation(ADMIN_NAMESPACE);
   const { language } = useLanguage();
-  const { articles, loading, error, fetchArticles, deleteArticle } = useArticles();
-  const [currentPage, setCurrentPage] = useState(1);
-  const [deleteTarget, setDeleteTarget] = useState<{ id: number; title: string } | null>(null);
-  const [showAIModal, setShowAIModal] = useState(false);
-  const [aiMode, setAIMode] = useState<'create' | 'update'>('create');
-  const [selectedArticleId, setSelectedArticleId] = useState<number | undefined>();
+  const { page: articles, loading, error, loadArticles, publishArticle, transitionArticle, deleteArticle } =
+    useNewsArticles();
+  const { flatTree, loadCategories } = useNewsCategories();
 
-  const statusLabels: Record<number, string> = useMemo(() => ({
-    0: t('articles.statusDraft'),
-    1: t('articles.statusPublished'),
-    2: t('articles.statusArchived'),
-    3: t('articles.statusScheduled'),
-    4: t('articles.statusReview'),
-  }), [t]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<number | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
+  const [searchInput, setSearchInput] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<ArticleSummaryInfo | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [scheduleTarget, setScheduleTarget] = useState<ArticleSummaryInfo | null>(null);
+  const [scheduleValue, setScheduleValue] = useState('');
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
 
   const dateLocale = language === 'pt' ? 'pt-BR' : 'en-US';
 
-  const loadArticles = useCallback(
-    async (page: number) => {
-      try {
-        await fetchArticles({ page, pageSize: PAGE_SIZE });
-      } catch {
-        toast.error(t('articles.failedToLoad'));
-      }
-    },
-    [fetchArticles, t]
-  );
+  const statusLabels: Record<number, string> = useMemo(() => ({
+    [ArticleStatus.Draft]: t('articles.statusDraft'),
+    [ArticleStatus.Review]: t('articles.statusReview'),
+    [ArticleStatus.Scheduled]: t('articles.statusScheduled'),
+    [ArticleStatus.Published]: t('articles.statusPublished'),
+    [ArticleStatus.Archived]: t('articles.statusArchived'),
+  }), [t]);
 
   useEffect(() => {
-    loadArticles(currentPage);
-  }, [currentPage, loadArticles]);
+    loadCategories();
+  }, [loadCategories]);
 
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
+  // Debounced text search (the API accepts 2..100 characters)
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      const next = trimmed.length >= SEARCH_MIN ? trimmed : '';
+      if (next !== searchTerm) {
+        setSearchTerm(next);
+        setCurrentPage(1);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(handle);
+  }, [searchInput, searchTerm]);
+
+  const reload = () =>
+    loadArticles({
+      page: currentPage,
+      pageSize: PAGE_SIZE,
+      status: statusFilter,
+      categoryId: categoryFilter,
+      q: searchTerm || null,
+    });
+
+  useEffect(() => {
+    loadArticles({
+      page: currentPage,
+      pageSize: PAGE_SIZE,
+      status: statusFilter,
+      categoryId: categoryFilter,
+      q: searchTerm || null,
+    });
+  }, [currentPage, statusFilter, categoryFilter, searchTerm, loadArticles]);
+
+  const hasFilters = statusFilter !== null || categoryFilter !== null || searchInput.trim() !== '';
+
+  const clearFilters = () => {
+    setStatusFilter(null);
+    setCategoryFilter(null);
+    setSearchInput('');
+    setSearchTerm('');
+    setCurrentPage(1);
   };
 
-  const handleArticleClick = (article: Article) => {
-    navigate(ROUTES.ARTICLES_EDIT(String(article.articleId)));
+  const formatDate = (date?: string | null, withTime = false) => {
+    if (!date) return '-';
+    return new Date(date).toLocaleString(dateLocale, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+    });
   };
 
-  const handleDeleteClick = (e: React.MouseEvent, article: Article) => {
-    e.stopPropagation();
-    setDeleteTarget({ id: article.articleId, title: article.title });
+  const runAction = async (article: ArticleSummaryInfo, action: RowAction) => {
+    if (action === 'delete') {
+      setDeleteTarget(article);
+      return;
+    }
+    if (action === 'schedule') {
+      const base = article.status === ArticleStatus.Scheduled && article.publishedAt
+        ? new Date(article.publishedAt)
+        : new Date(Date.now() + 60 * 60 * 1000);
+      setScheduleValue(toLocalInputValue(base));
+      setScheduleError(null);
+      setScheduleTarget(article);
+      return;
+    }
+    setBusyId(article.articleId);
+    try {
+      if (action === 'publish') {
+        await publishArticle(article.articleId, null);
+        toast.success(t('articles.publishedSuccess'));
+      } else {
+        await transitionArticle(article.articleId, action);
+        toast.success(t(SUCCESS_KEYS[action]));
+      }
+      // Status filter may hide the row now
+      if (statusFilter !== null) await reload();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t, 'articles.actionFailed'));
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const handleAIClick = (e: React.MouseEvent, article: Article) => {
-    e.stopPropagation();
-    setAIMode('update');
-    setSelectedArticleId(article.articleId);
-    setShowAIModal(true);
-  };
-
-  const handleNewArticleWithAI = () => {
-    setAIMode('create');
-    setSelectedArticleId(undefined);
-    setShowAIModal(true);
-  };
-
-  const handleAISuccess = (article: Article) => {
-    toast.success(t(aiMode === 'create' ? 'articles.aiCreateSuccess' : 'articles.aiUpdateSuccess'));
-    setShowAIModal(false);
-    loadArticles(currentPage);
-    navigate(ROUTES.ARTICLES_EDIT(String(article.articleId)));
+  const handleScheduleConfirm = async () => {
+    if (!scheduleTarget) return;
+    if (!scheduleValue) {
+      setScheduleError(t('articles.scheduleDateRequired'));
+      return;
+    }
+    const date = new Date(scheduleValue);
+    if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+      setScheduleError(t('articles.scheduleDateFuture'));
+      return;
+    }
+    setBusyId(scheduleTarget.articleId);
+    try {
+      await publishArticle(scheduleTarget.articleId, date.toISOString());
+      toast.success(t('articles.scheduledSuccess', { date: formatDate(date.toISOString(), true) }));
+      setScheduleTarget(null);
+      if (statusFilter !== null) await reload();
+    } catch (err) {
+      setScheduleError(getApiErrorMessage(err, t, 'articles.actionFailed'));
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
+    setDeleteLoading(true);
     try {
-      await deleteArticle(deleteTarget.id);
+      await deleteArticle(deleteTarget.articleId);
       toast.success(t('articles.deleteSuccess'));
-    } catch {
-      toast.error(t('articles.failedToDelete'));
+      if (articles && articles.items.length === 1 && currentPage > 1) setCurrentPage(currentPage - 1);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t, 'articles.failedToDelete'));
+    } finally {
+      setDeleteLoading(false);
+      setDeleteTarget(null);
     }
-    setDeleteTarget(null);
   };
 
-  const formatDate = (date?: string | Date) => {
-    if (!date) return '-';
-    return new Date(date).toLocaleDateString(dateLocale, {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  };
+  const selectClass =
+    'rounded-lg border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue';
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -130,22 +268,62 @@ export function ArticleListPage() {
               <FileText className="h-8 w-8 text-brand-blue" />
               <CardTitle>{t('articles.title')}</CardTitle>
             </div>
-            <div className="flex gap-2">
-              <button
-                onClick={handleNewArticleWithAI}
-                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-4 py-2 text-sm font-medium text-white hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all shadow-md hover:shadow-lg"
-              >
-                <Sparkles className="h-4 w-4" />
-                {t('articles.createWithAI')}
-              </button>
-              <button
-                onClick={() => navigate(ROUTES.ARTICLES_NEW)}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                {t('articles.newArticle')}
-              </button>
+            <button
+              onClick={() => navigate(ROUTES.ARTICLES_NEW)}
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              {t('articles.newArticle')}
+            </button>
+          </div>
+
+          {/* Filters */}
+          <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t('articles.searchPlaceholder')}
+                maxLength={100}
+                className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue"
+              />
             </div>
+            <select
+              aria-label={t('articles.tableStatus')}
+              value={statusFilter ?? ''}
+              onChange={(e) => { setStatusFilter(e.target.value ? Number(e.target.value) : null); setCurrentPage(1); }}
+              className={selectClass}
+            >
+              <option value="">{t('articles.filterStatusAll')}</option>
+              {Object.values(ArticleStatus).map((s) => (
+                <option key={s} value={s}>{statusLabels[s]}</option>
+              ))}
+            </select>
+            <select
+              aria-label={t('articles.tableCategory')}
+              value={categoryFilter ?? ''}
+              onChange={(e) => { setCategoryFilter(e.target.value ? Number(e.target.value) : null); setCurrentPage(1); }}
+              className={cn(selectClass, 'md:max-w-xs')}
+            >
+              <option value="">{t('articles.filterCategoryAll')}</option>
+              {flatTree.map((c) => (
+                <option key={c.categoryId} value={c.categoryId}>
+                  {`${'\u00A0\u00A0'.repeat(c.depth)}${c.depth > 0 ? '└ ' : ''}${c.title}`}
+                </option>
+              ))}
+            </select>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+              >
+                <X className="h-4 w-4" />
+                {t('articles.clearFilters')}
+              </button>
+            )}
           </div>
         </CardHeader>
 
@@ -162,14 +340,10 @@ export function ArticleListPage() {
           {error && !loading && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <AlertCircle className="h-12 w-12 text-red-500 mb-3" />
-              <p className="text-red-600 font-medium">
-                {t('articles.errorLoading')}
-              </p>
-              <p className="text-sm text-gray-500 mt-1">
-                {error.message}
-              </p>
+              <p className="text-red-600 font-medium">{t('articles.errorLoading')}</p>
+              <p className="text-sm text-gray-500 mt-1">{error}</p>
               <button
-                onClick={() => loadArticles(currentPage)}
+                onClick={() => reload()}
                 className="mt-4 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 transition-colors"
               >
                 {t('common.tryAgain')}
@@ -181,19 +355,27 @@ export function ArticleListPage() {
           {!loading && !error && articles && articles.items.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <Inbox className="h-12 w-12 text-gray-400 mb-3" />
-              <p className="text-gray-600 font-medium">
-                {t('articles.noArticles')}
-              </p>
+              <p className="text-gray-600 font-medium">{t('articles.noArticles')}</p>
               <p className="text-sm text-gray-500 mt-1">
-                {t('articles.noArticlesDescription')}
+                {hasFilters ? t('articles.noArticlesFiltered') : t('articles.noArticlesDescription')}
               </p>
-              <button
-                onClick={() => navigate(ROUTES.ARTICLES_NEW)}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                {t('articles.newArticle')}
-              </button>
+              {hasFilters ? (
+                <button
+                  onClick={clearFilters}
+                  className="mt-4 inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                  {t('articles.clearFilters')}
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate(ROUTES.ARTICLES_NEW)}
+                  className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 transition-colors"
+                >
+                  <Plus className="h-4 w-4" />
+                  {t('articles.newArticle')}
+                </button>
+              )}
             </div>
           )}
 
@@ -225,14 +407,14 @@ export function ArticleListPage() {
                     {articles.items.map((article) => (
                       <tr
                         key={article.articleId}
-                        onClick={() => handleArticleClick(article)}
+                        onClick={() => navigate(ROUTES.ARTICLES_EDIT(String(article.articleId)))}
                         className="cursor-pointer hover:bg-gray-50 transition-colors"
                       >
                         <td className="py-4 pr-4">
                           <div className="flex items-center gap-3">
-                            {article.imageUrl ? (
+                            {article.coverImageUrl ? (
                               <img
-                                src={article.imageUrl}
+                                src={article.coverImageUrl}
                                 alt={article.title}
                                 className="h-10 w-10 rounded-md object-cover flex-shrink-0"
                               />
@@ -241,9 +423,14 @@ export function ArticleListPage() {
                                 <FileText className="h-5 w-5 text-gray-400" />
                               </div>
                             )}
-                            <span className="font-medium text-brand-navy truncate max-w-xs">
-                              {article.title}
-                            </span>
+                            <div className="min-w-0">
+                              <span className="block font-medium text-brand-navy truncate max-w-xs">
+                                {article.title}
+                              </span>
+                              <span className="block text-xs text-gray-500 truncate max-w-xs">
+                                {article.author?.name}
+                              </span>
+                            </div>
                           </div>
                         </td>
                         <td className="py-4 pr-4 text-sm text-gray-600">
@@ -253,31 +440,44 @@ export function ArticleListPage() {
                           <span
                             className={cn(
                               'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                              statusColors[article.status] || statusColors[0]
+                              statusColors[article.status] || 'bg-gray-100 text-gray-800'
                             )}
                           >
                             {statusLabels[article.status] || t('articles.statusUnknown')}
                           </span>
                         </td>
                         <td className="py-4 pr-4 text-sm text-gray-600">
-                          {formatDate(article.dateAt || article.createdAt)}
+                          {formatDate(article.publishedAt, article.status === ArticleStatus.Scheduled)}
                         </td>
                         <td className="py-4 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <button
-                              onClick={(e) => handleAIClick(e, article)}
-                              className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-purple-600 hover:bg-purple-50 transition-colors"
-                              title={t('articles.aiUpdateTooltip')}
-                            >
-                              <Sparkles className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={(e) => handleDeleteClick(e, article)}
-                              className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                              title={t('articles.deleteTooltip')}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            {busyId === article.articleId ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-brand-blue" />
+                            ) : (
+                              (ACTIONS_BY_STATUS[article.status] ?? ['delete']).map((action) => {
+                                const def = ACTION_DEFS[action];
+                                const Icon = def.icon;
+                                const label =
+                                  action === 'unpublish' && article.status === ArticleStatus.Scheduled
+                                    ? t('articles.actionUnschedule')
+                                    : t(def.labelKey);
+                                return (
+                                  <button
+                                    key={action}
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); runAction(article, action); }}
+                                    className={cn(
+                                      'inline-flex items-center rounded-md p-1.5 text-gray-400 transition-colors',
+                                      def.hover
+                                    )}
+                                    title={label}
+                                    aria-label={label}
+                                  >
+                                    <Icon className="h-4 w-4" />
+                                  </button>
+                                );
+                              })
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -290,30 +490,26 @@ export function ArticleListPage() {
               {articles.totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between border-t border-gray-200 pt-4">
                   <p className="text-sm text-gray-600">
-                    {t('articles.pageOf', { page: articles.page, totalPages: articles.totalPages, totalCount: articles.totalCount })}
+                    {t('articles.pageOf', { page: articles.page, totalPages: articles.totalPages, totalCount: articles.total })}
                   </p>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => handlePageChange(currentPage - 1)}
+                      onClick={() => setCurrentPage(currentPage - 1)}
                       disabled={!articles.hasPrevious}
                       className={cn(
                         'inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                        articles.hasPrevious
-                          ? 'text-brand-navy hover:bg-gray-100'
-                          : 'text-gray-400 cursor-not-allowed'
+                        articles.hasPrevious ? 'text-brand-navy hover:bg-gray-100' : 'text-gray-400 cursor-not-allowed'
                       )}
                     >
                       <ChevronLeft className="h-4 w-4" />
                       {t('common.previous')}
                     </button>
                     <button
-                      onClick={() => handlePageChange(currentPage + 1)}
+                      onClick={() => setCurrentPage(currentPage + 1)}
                       disabled={!articles.hasNext}
                       className={cn(
                         'inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                        articles.hasNext
-                          ? 'text-brand-navy hover:bg-gray-100'
-                          : 'text-gray-400 cursor-not-allowed'
+                        articles.hasNext ? 'text-brand-navy hover:bg-gray-100' : 'text-gray-400 cursor-not-allowed'
                       )}
                     >
                       {t('common.next')}
@@ -337,16 +533,52 @@ export function ArticleListPage() {
         confirmLabel={t('common.delete')}
         cancelLabel={t('common.cancel')}
         variant="danger"
+        loading={deleteLoading}
       />
 
-      {/* AI Article Generator Modal */}
-      <AIArticleGenerator
-        mode={aiMode}
-        articleId={selectedArticleId}
-        isOpen={showAIModal}
-        onSuccess={handleAISuccess}
-        onClose={() => setShowAIModal(false)}
-      />
+      {/* Schedule Modal */}
+      <Modal open={scheduleTarget !== null} onOpenChange={(open) => { if (!open) setScheduleTarget(null); }}>
+        <ModalContent className="max-w-md">
+          <ModalHeader>
+            <ModalTitle>{t('articles.scheduleTitle')}</ModalTitle>
+            <ModalDescription>
+              {t('articles.scheduleDescription', { title: scheduleTarget?.title })}
+            </ModalDescription>
+          </ModalHeader>
+          <label htmlFor="schedule-date" className="mb-1 block text-sm font-medium text-gray-700">
+            {t('articles.scheduleDateLabel')}
+          </label>
+          <input
+            id="schedule-date"
+            type="datetime-local"
+            value={scheduleValue}
+            min={toLocalInputValue(new Date())}
+            onChange={(e) => { setScheduleValue(e.target.value); setScheduleError(null); }}
+            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue"
+          />
+          {scheduleError && <p className="mt-2 text-sm text-red-600">{scheduleError}</p>}
+          <ModalFooter>
+            <ModalClose asChild>
+              <button
+                type="button"
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {t('common.cancel')}
+              </button>
+            </ModalClose>
+            <button
+              type="button"
+              onClick={handleScheduleConfirm}
+              disabled={busyId !== null}
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-50 transition-colors"
+            >
+              {busyId !== null && <Loader2 className="h-4 w-4 animate-spin" />}
+              <CalendarClock className="h-4 w-4" />
+              {t('articles.actionSchedule')}
+            </button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

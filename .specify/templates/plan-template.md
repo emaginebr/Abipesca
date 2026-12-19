@@ -33,10 +33,8 @@
 
 Gates da constitution do Abipesca (`.specify/memory/constitution.md`):
 
-- [ ] **Submodules read-only**: nenhuma alteração em `NNews/`, `BazzucaMedia/`, `nnews-react/` —
-      mudanças necessárias listadas para o usuário
-- [ ] **Sem dependências legadas**: NAuth, nauth-react e zTools não são reintroduzidos; nada novo de
-      NNews/Bazzuca
+- [ ] **Sem submodules / dependências legadas**: nenhum submodule novo; NAuth, nauth-react, zTools,
+      NNews, nnews-react, BazzucaMedia e bazzuca-react não são reintroduzidos; nada de redes sociais
 - [ ] **Estrutura**: código só em `backend/`, `backoffice/`, `app/` ou `mobile/` (cada componente na sua
       pasta; `backoffice/` e `app/` não importam um do outro)
 - [ ] **Sem multi-tenant**: nenhum identificador de organização em token, configuração, dados ou requisições

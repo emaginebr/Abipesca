@@ -162,7 +162,7 @@ public static class Startup
         if (string.IsNullOrEmpty(jwt.Secret))
             throw new InvalidOperationException("Jwt:Secret não configurado. Defina a variável Jwt__Secret.");
         if (jwt.Secret.Any(c => c > 127))
-            throw new InvalidOperationException("Jwt:Secret deve conter apenas caracteres ASCII (compatibilidade com NNews/Bazzuca).");
+            throw new InvalidOperationException("Jwt:Secret deve conter apenas caracteres ASCII (formato do token mantido para não invalidar sessões).");
         if (Encoding.ASCII.GetByteCount(jwt.Secret) < JwtSettings.MIN_SECRET_BYTES)
             throw new InvalidOperationException(
                 $"Jwt:Secret deve ter pelo menos {JwtSettings.MIN_SECRET_BYTES} bytes. Defina a variável Jwt__Secret.");

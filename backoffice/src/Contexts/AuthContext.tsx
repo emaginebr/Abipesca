@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { authService } from '../Services/authService';
+import { newsService } from '../Services/newsService';
 import type {
   AuthResult,
   ChangePasswordInfo,
@@ -30,6 +31,8 @@ export interface AuthContextType {
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (data: ResetPasswordInfo) => Promise<void>;
   clearError: () => void;
+  /** True when the user is admin or has the role slug (case-insensitive). */
+  hasRole: (role: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -54,7 +57,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Any 401 on an authenticated request ends the session.
   useEffect(() => {
     authService.setOnUnauthorized(logout);
-    return () => authService.setOnUnauthorized(undefined);
+    newsService.setOnUnauthorized(logout);
+    return () => {
+      authService.setOnUnauthorized(undefined);
+      newsService.setOnUnauthorized(undefined);
+    };
   }, [logout]);
 
   const applyAuthResult = useCallback((result: AuthResult) => {
@@ -183,6 +190,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const clearError = useCallback(() => setError(null), []);
 
+  const hasRole = useCallback(
+    (role: string): boolean => {
+      if (!user) return false;
+      if (user.isAdmin) return true;
+      const wanted = role.trim().toLowerCase();
+      return (user.roles ?? []).some((r) => r.trim().toLowerCase() === wanted);
+    },
+    [user]
+  );
+
   const value = useMemo<AuthContextType>(
     () => ({
       token,
@@ -201,8 +218,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       forgotPassword,
       resetPassword,
       clearError,
+      hasRole,
     }),
-    [token, user, isLoading, error, login, register, logout, refreshUser, updateProfile, changePassword, forgotPassword, resetPassword, clearError]
+    [token, user, isLoading, error, login, register, logout, refreshUser, updateProfile, changePassword, forgotPassword, resetPassword, clearError, hasRole]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

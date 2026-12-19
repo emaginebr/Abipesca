@@ -58,46 +58,6 @@ services:
       start_period: 20s
       retries: 3
 
-  nnews-api:
-    build:
-      context: ./NNews
-      dockerfile: NNews.API.Dockerfile
-    container_name: abipesca-nnews-api
-    restart: unless-stopped
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Docker
-      - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__NNewsContext=Host=postgres;Port=5432;Database=${DB_NAME:-abipesca};Username=${DB_USER:-abipesca_user};Password=${DB_PASSWORD}
-      - NAuth__JwtSecret=${JWT_SECRET}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - abipesca-network
-
-  bazzuca-api:
-    build:
-      context: ./BazzucaMedia
-      dockerfile: BazzucaAPI.Dockerfile
-    container_name: abipesca-bazzuca-api
-    restart: unless-stopped
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Docker
-      - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__BazzucaContext=Host=postgres;Port=5432;Database=${DB_NAME:-abipesca};Username=${DB_USER:-abipesca_user};Password=${DB_PASSWORD}
-      - NAuth__JwtSecret=${JWT_SECRET}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - abipesca-network
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
   nginx:
     build:
       context: .
@@ -108,8 +68,6 @@ services:
       - "80:80"
     depends_on:
       - abipesca-api
-      - nnews-api
-      - bazzuca-api
     networks:
       - abipesca-network
 

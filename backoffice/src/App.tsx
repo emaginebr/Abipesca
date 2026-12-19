@@ -1,13 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './Contexts/AuthContext';
-import { useAuth } from './hooks/useAuth';
-import { NNewsProvider } from 'nnews-react';
-import { BazzucaProvider } from 'bazzuca-react';
+import { NewsArticlesProvider } from './Contexts/NewsArticlesContext';
+import { NewsCategoriesProvider } from './Contexts/NewsCategoriesContext';
+import { NewsTagsProvider } from './Contexts/NewsTagsContext';
 import { I18nextProvider } from 'react-i18next';
 import { Toaster } from 'sonner';
-import { useMemo } from 'react';
 import i18n from './i18n';
-import { LanguageProvider, useLanguage } from './Contexts/LanguageContext';
+import { LanguageProvider } from './Contexts/LanguageContext';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { HomePage } from './pages/HomePage';
@@ -25,46 +24,13 @@ import { ArticleListPage } from './pages/news/ArticleListPage';
 import { ArticleEditPage } from './pages/news/ArticleEditPage';
 import { CategoryPage } from './pages/news/CategoryPage';
 import { TagsPage } from './pages/news/TagsPage';
-import { ClientsPage } from './pages/media/ClientsPage';
-import { ClientNetworksPage } from './pages/media/ClientNetworksPage';
-import { PostsPage } from './pages/media/PostsPage';
-import { PostEditPage } from './pages/media/PostEditPage';
-import { PostViewPage } from './pages/media/PostViewPage';
-import { CalendarPage } from './pages/media/CalendarPage';
-import { ROUTES } from './lib/constants';
+import { NEWS_EDITOR_ROLE, ROUTES } from './lib/constants';
 
 function AppContent() {
-  const { token } = useAuth();
-  const { language } = useLanguage();
-
-  // Auth headers - changes reference when token changes,
-  // which causes providers to recreate their axios instances
-  const authHeaders = useMemo(
-    () => (token ? { Authorization: `Bearer ${token}` } : undefined),
-    [token]
-  );
-
-  // Config objects change when token changes, triggering provider re-init
-  const nnewsConfig = useMemo(
-    () => ({
-      apiUrl: import.meta.env.VITE_NNEWS_API_URL || '/api/nnews',
-      headers: authHeaders,
-      language,
-    }),
-    [authHeaders, language]
-  );
-
-  const bazzucaConfig = useMemo(
-    () => ({
-      apiUrl: import.meta.env.VITE_BAZZUCA_API_URL || '/api/bazzuca',
-      headers: authHeaders,
-    }),
-    [authHeaders]
-  );
-
   return (
-    <NNewsProvider config={nnewsConfig}>
-      <BazzucaProvider config={bazzucaConfig}>
+    <NewsCategoriesProvider>
+      <NewsTagsProvider>
+      <NewsArticlesProvider>
         <Toaster position="bottom-right" richColors />
         <Routes>
           <Route element={<Layout />}>
@@ -85,27 +51,20 @@ function AppContent() {
             <Route path={ROUTES.USER_EDIT} element={<ProtectedRoute requireAdmin><UserEditPage /></ProtectedRoute>} />
 
             {/* News Protected Routes */}
-            <Route path={ROUTES.ARTICLES} element={<ProtectedRoute><ArticleListPage /></ProtectedRoute>} />
-            <Route path={ROUTES.ARTICLES_NEW} element={<ProtectedRoute><ArticleEditPage /></ProtectedRoute>} />
-            <Route path="/articles/:id" element={<ProtectedRoute><ArticleEditPage /></ProtectedRoute>} />
-            <Route path={ROUTES.CATEGORIES} element={<ProtectedRoute><CategoryPage /></ProtectedRoute>} />
-            <Route path={ROUTES.TAGS} element={<ProtectedRoute><TagsPage /></ProtectedRoute>} />
+            <Route path={ROUTES.ARTICLES} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><ArticleListPage /></ProtectedRoute>} />
+            <Route path={ROUTES.ARTICLES_NEW} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><ArticleEditPage /></ProtectedRoute>} />
+            <Route path="/articles/:id" element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><ArticleEditPage /></ProtectedRoute>} />
+            <Route path={ROUTES.CATEGORIES} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><CategoryPage /></ProtectedRoute>} />
+            <Route path={ROUTES.TAGS} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><TagsPage /></ProtectedRoute>} />
 
-            {/* Bazzuca Protected Routes */}
-            <Route path={ROUTES.CLIENTS} element={<ProtectedRoute><ClientsPage /></ProtectedRoute>} />
-            <Route path="/clients/:clientId/networks" element={<ProtectedRoute><ClientNetworksPage /></ProtectedRoute>} />
-            <Route path={ROUTES.POSTS} element={<ProtectedRoute><PostsPage /></ProtectedRoute>} />
-            <Route path={ROUTES.POSTS_CREATE} element={<ProtectedRoute><PostEditPage /></ProtectedRoute>} />
-            <Route path="/posts/:postId/edit" element={<ProtectedRoute><PostEditPage /></ProtectedRoute>} />
-            <Route path="/posts/:postId/view" element={<ProtectedRoute><PostViewPage /></ProtectedRoute>} />
-            <Route path={ROUTES.CALENDAR} element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
           </Route>
         </Routes>
-      </BazzucaProvider>
-    </NNewsProvider>
+      </NewsArticlesProvider>
+      </NewsTagsProvider>
+    </NewsCategoriesProvider>
   );
 }
 

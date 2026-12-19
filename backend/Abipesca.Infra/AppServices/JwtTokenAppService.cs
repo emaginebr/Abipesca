@@ -10,8 +10,8 @@ using Microsoft.IdentityModel.Tokens;
 namespace Abipesca.Infra.AppServices;
 
 /// <summary>
-/// Issues the session JWT. The format is the one accepted by the NAuthHandler of the read-only
-/// submodules (NNews, Bazzuca): HS256, ASCII key, iss "NAuth", aud "NAuth.API", claims "userId",
+/// Issues the session JWT. The format is kept from the legacy NAuth (so existing sessions stay
+/// valid): HS256, ASCII key, iss "NAuth", aud "NAuth.API", claims "userId",
 /// "isAdmin" and ClaimTypes.Name/Email/Role/NameIdentifier.
 /// </summary>
 public class JwtTokenAppService : IJwtTokenAppService

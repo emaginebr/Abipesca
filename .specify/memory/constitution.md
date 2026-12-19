@@ -1,4 +1,23 @@
 <!--
+Sync Impact Report (2.0.0)
+- Version change: 1.6.0 → 2.0.0 (MAJOR: Princípio I redefinido — o projeto não tem mais submodules;
+  BazzucaMedia/bazzuca-react removidos; redes sociais fora do escopo)
+- Princípios modificados: I. "Submodules Somente Leitura" → "Sem Submodules e Sem Dependências
+  Legadas"; III. Estrutura (árvore sem submodules)
+- Seções: Backend (banco, compatibilidade do JWT, variáveis), Backoffice (dependências, providers,
+  URLs), App, Infraestrutura (compose e imagens sem APIs de submodules), Agentes
+- Templates: ✅ .specify/templates/plan-template.md, ✅ CLAUDE.md, ✅ .claude/agents/*.md
+- TODOs: nenhum
+
+Sync Impact Report (1.6.0)
+- Version change: 1.5.0 → 1.6.0 (MINOR: NNews e nnews-react removidos; notícias só pelo módulo próprio)
+- Princípios modificados: II. Submodules (tabela só com BazzucaMedia; NNews/nnews-react na lista de
+  removidos); III. Estrutura (árvore sem NNews/nnews-react)
+- Seções: Backoffice (dependências, providers, URLs), App, Mobile (legado sem notícias), Backend
+  (exposição e compatibilidade do JWT), Infraestrutura (compose sem nnews-api)
+- Templates: ✅ .specify/templates/plan-template.md, ✅ CLAUDE.md
+- TODOs: nenhum
+
 Sync Impact Report (1.5.0)
 - Version change: 1.4.1 → 1.5.0 (MINOR: frontend/ dividido em dois projetos independentes,
   backoffice/ e app/; painel passa de /admin para /backoffice, com /admin redirecionando)
@@ -58,7 +77,7 @@ Sync Impact Report (1.1.0)
 Sync Impact Report (1.0.0)
 - Version change: (template não preenchido) → 1.0.0
 - Princípios definidos (antes: placeholders [PRINCIPLE_1..5_NAME]):
-  I. Submodules Somente Leitura (NÃO NEGOCIÁVEL)
+  I. Sem Submodules e Sem Dependências Legadas (NÃO NEGOCIÁVEL)
   II. Skills Obrigatórias
   III. Estrutura do Repositório por Componente
   IV. Responsabilidades dos Agentes
@@ -81,39 +100,26 @@ Sync Impact Report (1.0.0)
 
 ## Core Principles
 
-### I. Submodules Somente Leitura (NÃO NEGOCIÁVEL)
+### I. Sem Submodules e Sem Dependências Legadas (NÃO NEGOCIÁVEL)
 
-O Abipesca consome APIs e bibliotecas de projetos independentes, incluídos como **git submodules**:
+O Abipesca não usa git submodules: todo o código está neste repositório (`backend/`, `backoffice/`,
+`app/` e o legado `mobile/`).
 
-| Submodule | O que fornece | Status |
-|---|---|---|
-| `NNews/` | API de CMS: artigos, categorias, tags (`nnews-api`) | Ativo |
-| `nnews-react/` | Componentes/hooks React do NNews (pacote `nnews-react`) | Ativo |
-| `BazzucaMedia/` | API de redes sociais: clientes, posts, calendário (`bazzuca-api`) e `BazzucaMedia/bazzuca-react` | Ativo |
-
-- **NUNCA** modificar, editar ou escrever arquivos dentro dos submodules. Se uma tarefa exigir mudança
-  num submodule, o agente DEVE parar e informar ao usuário quais arquivos precisam mudar e por quê,
-  para que a alteração seja feita numa sessão dedicada ao submodule. Esta regra não tem exceção.
-- Toda comunicação com redes sociais usa o **BazzucaMedia** (backend `BazzucaMedia/` e pacote npm
-  `bazzuca-react`). Tudo referente a acessar redes sociais DEVE ser desenvolvido no BazzucaMedia, não
-  neste projeto.
-- Funcionalidade nova que não pertence a nenhum submodule vai para o **backend próprio** (`backend/`).
-- NAuth, nauth-react e zTools foram **descontinuados e removidos** do repositório. **NÃO** reintroduzi-los
-  (nem como submodule, nem como pacote): autenticação é do backend próprio (`dotnet-auth`), e-mail via
-  `dotnet-mailersend` e armazenamento de arquivos via `dotnet-s3`.
-- Os submodules restantes (NNews, nnews-react, BazzucaMedia) também serão descontinuados: **NÃO**
-  criar dependências novas deles.
-- A autenticação de usuários é do **backend próprio** (skill `dotnet-auth`), com token compatível
-  com o validador usado por NNews e Bazzuca (ver Backend › Autenticação e Segurança).
+- **NÃO** adicionar submodules. NAuth, nauth-react, zTools, NNews, nnews-react, BazzucaMedia e
+  bazzuca-react foram **descontinuados e removidos**; **NÃO** reintroduzi-los (nem como submodule, nem
+  como pacote, nem como serviço): autenticação é do backend próprio (`dotnet-auth`), e-mail via
+  `dotnet-mailersend`, armazenamento de arquivos via `dotnet-s3` e notícias pelo módulo próprio
+  (skill `dotnet-news`).
+- **Redes sociais estão fora do escopo**: o projeto **NÃO** gerencia clientes, contas, posts nem
+  publicação em redes sociais.
+- As tabelas antigas dos serviços removidos (NNews e Bazzuca) ficam no banco, sem uso; **NUNCA**
+  são lidas nem alteradas pelo backend. Apagá-las é decisão separada do usuário.
 - O Abipesca é uma **instalação única** (uma organização, um banco). **NÃO** usar o padrão
   multi-tenant: nada de identificador de organização no token, na configuração, nos dados ou nas
-  requisições, nem a skill `dotnet-multi-tenant`. Os submodules que ainda usam esse padrão serão
-  descontinuados e não justificam reintroduzi-lo.
+  requisições, nem a skill `dotnet-multi-tenant`.
 
----
-
-**Racional**: os submodules são repositórios independentes com ciclo de vida próprio;
-alterá-los a partir do Abipesca quebra a rastreabilidade e as versões publicadas.
+**Racional**: as dependências externas viraram custo sem retorno (builds quebrados, serviços fora do
+ar, multi-tenant indesejado); manter tudo no repositório dá rastreabilidade e um só ciclo de versão.
 
 ### II. Skills Obrigatórias
 
@@ -134,8 +140,7 @@ Para implementação de novas entidades e funcionalidades, as seguintes skills *
 ### III. Estrutura do Repositório por Componente
 
 O projeto é dividido em componentes, **cada um na sua pasta**. Nenhum código de um componente pode
-ficar fora da sua pasta, e a raiz contém só arquivos de repositório, documentação, infraestrutura e os
-submodules.
+ficar fora da sua pasta, e a raiz contém só arquivos de repositório, documentação e infraestrutura.
 
 ```text
 /
@@ -143,7 +148,6 @@ submodules.
 ├── backoffice/           # painel administrativo React, servido em /backoffice (react-developer)
 ├── app/                  # app ABIPESCA Conecta (PWA React para associados), servido em /app (react-developer)
 ├── mobile/               # app .NET MAUI — LEGADO, só manutenção (dotnet-mobile-developer)
-├── NNews/ BazzucaMedia/ nnews-react/   # submodules (somente leitura, a descontinuar)
 ├── docker/               # Dockerfile do nginx, scripts/migrations do postgres (devops-engineer)
 ├── docker-compose.yml    # stack local (devops-engineer)
 ├── design/               # assets e materiais de design (ux-designer)
@@ -181,7 +185,7 @@ escopo DEVE declarar que ela está fora do escopo, indicar o agente responsável
 | `qa-developer` | Testes unitários (`<Solution>.Tests`) e testes de API (`<Solution>.ApiTests`) — só testes | projetos de teste em `backend/` |
 | `devops-engineer` | Infraestrutura: Dockerfiles, ambientes .NET (`dotnet-env`: `appsettings.{Ambiente}.json`, `docker-compose`, `.env`), deploy em produção no cluster Kubernetes (`k8s-deploy`), operação do cluster, DNS/Cloudflare, schema compartilhado do postgres | `deploy/`, `docker/`, `.github/workflows/`, `Dockerfile`s, `docker-compose*.yml`, `appsettings.*.json`, `.env.example`, `migrate.sh` |
 
-Nenhum agente altera os submodules (ver **Submodules e Dependências Externas**).
+Nenhum agente reintroduz submodules nem dependências removidas (ver Princípio I).
 
 **Regras de colaboração**
 
@@ -213,7 +217,7 @@ Nenhum agente altera os submodules (ver **Submodules e Dependências Externas**)
 ## Backend (`backend/`)
 
 Responsável: `dotnet-developer` (testes: `qa-developer`). API própria do Abipesca, para regras de
-negócio que não pertencem a nenhum submodule.
+negócio do projeto (autenticação, usuários, papéis e notícias).
 
 ### Stack Tecnológica
 
@@ -229,7 +233,7 @@ negócio que não pertencem a nenhum submodule.
   pelo `devops-engineer`, classes `IOptions` pelo `dotnet-developer`),
   `dotnet-fluent-validation` (validação),
   `dotnet-test` / `dotnet-test-api` (testes, via `qa-developer`).
-- Exposto pelo nginx/ingress em `/api/abipesca/`, ao lado de `/api/nnews/` e `/api/bazzuca/`.
+- Exposto pelo nginx/ingress em `/api/abipesca/`.
 
 ### Convenções de Código (.NET)
 
@@ -263,9 +267,9 @@ negócio que não pertencem a nenhum submodule.
 
 > DbContext, Fluent API e migrações (`dotnet ef`) são detalhados na skill `dotnet-architecture`.
 
-- O banco `abipesca` é compartilhado com as APIs dos submodules; o schema deles fica em
-  `docker/postgres/migrations.sql` (aplicado com `./migrate.sh`). As tabelas da API própria são
-  geridas pelas migrações EF Core do `backend/` e **NUNCA** alteram tabelas dos submodules.
+- O banco `abipesca` guarda também as tabelas legadas de NNews e Bazzuca, criadas por
+  `docker/postgres/migrations.sql` (aplicado com `./migrate.sh`) e sem uso. As tabelas da API própria
+  são geridas pelas migrações EF Core do `backend/` e **NUNCA** alteram as tabelas legadas.
 
 ### Autenticação e Segurança
 
@@ -275,7 +279,7 @@ A autenticação de usuários é do backend próprio, seguindo **exclusivamente*
 |---|---|
 | Emissor do token | Backend próprio (`/api/abipesca/auth/*`): cadastro, login, `me`, troca e recuperação de senha |
 | Esquema | JWT Bearer (`JwtBearerDefaults.AuthenticationScheme`), HS256, secret compartilhado (`JWT_SECRET`, só ASCII, ≥ 32 bytes) |
-| Compatibilidade | `iss=NAuth`, `aud=NAuth.API` e claims `userId`, `isAdmin`, `ClaimTypes.Name/Email/NameIdentifier/Role` — usados pelos submodules NNews/Bazzuca enquanto existirem |
+| Compatibilidade | `iss=NAuth`, `aud=NAuth.API` e claims `userId`, `isAdmin`, `ClaimTypes.Name/Email/NameIdentifier/Role` — formato herdado do NAuth, mantido para não invalidar sessões |
 | Expiração | 90 dias (`Jwt:ExpirationDays`) |
 | Senhas | `PasswordHasher` (PBKDF2); hashes BCrypt migrados do NAuth são aceitos e regravados no 1º login |
 | Administração | política `Admin` = claim `isAdmin == "true"` |
@@ -296,7 +300,7 @@ A autenticação de usuários é do backend próprio, seguindo **exclusivamente*
 |---|---|---|
 | `ConnectionStrings__Default` | Sim | Connection string PostgreSQL do Abipesca (banco `abipesca`) |
 | `ASPNETCORE_ENVIRONMENT` | Sim | Development, Docker, Production |
-| `Jwt__Secret` | Sim | Secret do JWT — mesmo valor de `JWT_SECRET` usado por NNews/Bazzuca (só em secrets, nunca no Git) |
+| `Jwt__Secret` | Sim | Secret do JWT (só em secrets, nunca no Git) |
 | `MailerSend__ApiKey` / `MailerSend__FromEmail` | Não | Envio do e-mail de recuperação (sem chave, o envio é pulado) |
 | `S3__ServiceUrl` / `S3__BucketName` / `S3__Folder` | Não | Armazenamento de arquivos; sem bucket o serviço fica desligado; com bucket, configuração incompleta falha na subida |
 | `S3__AccessKey` / `S3__SecretKey` | Se houver bucket | Credenciais do bucket (só em secrets, nunca no Git) |
@@ -313,8 +317,8 @@ catch (Exception ex) { return StatusCode(500, ex.Message); }
 
 - [ ] Utilizou a skill `dotnet-architecture` para novas entidades
 - [ ] Tabelas e colunas seguem snake_case no PostgreSQL
-- [ ] Nenhuma tabela de submodule foi alterada
-- [ ] Autenticação pela skill `dotnet-auth`, token compatível com NNews/Bazzuca (sem NAuth/zTools)
+- [ ] Nenhuma tabela legada (NNews/Bazzuca) foi alterada
+- [ ] Autenticação pela skill `dotnet-auth`, formato do token mantido (sem NAuth/zTools/NNews/Bazzuca)
 - [ ] Controllers com dados sensíveis possuem `[Authorize]`
 - [ ] Testes criados/atualizados pelo `qa-developer`
 
@@ -324,7 +328,7 @@ catch (Exception ex) { return StatusCode(500, ex.Message); }
 
 Responsável: `react-developer` (design: `ux-designer`). Painel administrativo web (servido em
 `/backoffice/`; endereços antigos sob `/admin` redirecionam com 301 para o mesmo caminho) que consome
-as APIs dos submodules e do backend próprio. As regras desta seção (stack, casing, convenções,
+o backend próprio. As regras desta seção (stack, casing, convenções,
 segurança, variáveis) valem também para o `app/`, salvo o que a seção do App disser.
 
 ### Stack Tecnológica
@@ -339,14 +343,13 @@ segurança, variáveis) valem também para o `app/`, salvo o que a seção do Ap
 | i18next / react-i18next | 25.x / 16.x | Internacionalização (pt e en) |
 | Fetch API | Nativo | HTTP client (novos serviços; Axios 1.x só em código legado) |
 | lucide-react / sonner / @radix-ui/react-dialog / react-quill-new | — | Ícones, toasts, modais e editor rich text |
-| `nnews-react`, `bazzuca-react` | `file:` | Pacotes locais dos submodules |
 
 - **Vite é o bundler obrigatório** — NÃO usar CRA, Webpack manual ou outros bundlers.
 - **Tailwind CSS é obrigatório** — NÃO usar Bootstrap, React-Bootstrap, Material UI ou outros
   frameworks CSS de componentes.
 - **NÃO** adicionar state management (Redux, Zustand, MobX) — Context API é o padrão.
-- Providers aninhados: `AuthProvider` (próprio) → `NNewsProvider` → `BazzucaProvider`; o token de `useAuth()`
-  é repassado como `authHeaders` aos demais providers.
+- Providers aninhados: `AuthProvider` (próprio) → providers de notícias (próprios, Fetch no módulo `/news` do
+  backend).
 - Cores da marca no Tailwind: `brand-navy` (#203e64), `brand-blue` (#0693e3), `brand-orange`
   (#ff6900), `brand-gray` (#32373c). Dark mode via estratégia `class` (`dark:`).
 - Path alias `@/*` → `src/*`.
@@ -386,8 +389,8 @@ segurança, variáveis) valem também para o `app/`, salvo o que a seção do Ap
 
 ### Variáveis de Ambiente e URLs
 
-- As APIs são acessadas por caminhos relativos na mesma origem (`/api/abipesca`, `/api/nnews`,
-  `/api/bazzuca`), roteados pelo nginx/ingress.
+- As APIs são acessadas por caminhos relativos na mesma origem (`/api/abipesca`), roteados
+  pelo nginx/ingress.
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
@@ -412,7 +415,7 @@ Responsável: `react-developer` (design: `ux-designer`; referência visual em
 próprio (auth e notícias públicas `/news`).
 
 - Mesma stack do backoffice (React 19, TS 5.9, Vite 7, Tailwind 3.4, i18next, Fetch API), **sem**
-  `nnews-react`/`bazzuca-react` e sem Axios.
+  pacotes `file:` e sem Axios.
 - PWA pela skill `react-pwa`: escopo `/app/`, aviso de nova versão, versão vinda do GitVersion
   (`VITE_APP_VERSION`); o service worker **NUNCA** guarda respostas da API nem atende `/api`,
   `/backoffice` ou `/admin`.
@@ -429,7 +432,8 @@ próprio (auth e notícias públicas `/news`).
 > pedidas pelo usuário. As regras abaixo valem só para essa manutenção.
 
 Responsável: `dotnet-mobile-developer` (design: `ux-designer`). O app consome as APIs do backend próprio
-(auth) e do NNews.
+(auth). As notícias vinham do NNews, removido: o app legado fica sem notícias (o substituto é o
+app Conecta).
 
 ### Stack Tecnológica
 
@@ -497,14 +501,13 @@ Try/catch nos Commands e exibição de alertas conforme a skill `maui-architectu
 Responsável: `devops-engineer` (skill `k8s-deploy`).
 
 - Desenvolvimento local: `docker-compose.yml` na raiz (postgres, abipesca-api,
-  nnews-api, bazzuca-api, nginx), com Docker dentro do WSL2.
+  nginx), com Docker dentro do WSL2.
 - Produção roda no cluster Kubernetes compartilhado da emagine (`do-nyc2-emagine-k8s`), atrás do
   Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `abipesca`.
 - Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
   pipeline em `.github/workflows/deploy-prod.yml` (imagens no GHCR + `kubectl apply -k`).
 - Imagens: `abipesca-api` (backend) e `abipesca-web` (nginx servindo `backoffice/` em `/backoffice` e
-  `app/` em `/app`, cada um gerado num stage próprio; `/admin` redireciona para `/backoffice`). As APIs dos submodules são
-  publicadas a partir dos Dockerfiles dos próprios submodules, sem alterá-los.
+  `app/` em `/app`, cada um gerado num stage próprio; `/admin` redireciona para `/backoffice`).
 - Secrets exclusivos do projeto no GitHub com prefixo `ABIPESCA` (ex.:
   `ABIPESCA_CONNECTION_STRING` → `ConnectionStrings__Default`, `ABIPESCA_JWT_SECRET` → `Jwt__Secret`);
   a pipeline usa só o kubeconfig da ServiceAccount do projeto, **nunca** o kubeconfig de admin.
@@ -523,4 +526,4 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   princípios; desvios precisam de justificativa explícita no plano.
 - TODOs pendentes: nenhum.
 
-**Version**: 1.5.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18
+**Version**: 2.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-18

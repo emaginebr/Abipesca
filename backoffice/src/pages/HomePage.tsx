@@ -7,7 +7,6 @@ import {
   Lock,
   Users,
   Newspaper,
-  Share2,
   CheckCircle,
   ArrowRight,
   Shield,
@@ -29,12 +28,6 @@ export function HomePage() {
       title: t('home.newsManagement'),
       description: t('home.newsDesc'),
       color: 'bg-green-100 text-green-600',
-    },
-    {
-      icon: <Share2 className="w-6 h-6" />,
-      title: t('home.campaignManagement'),
-      description: t('home.campaignDesc'),
-      color: 'bg-brand-orange/10 text-brand-orange',
     },
     {
       icon: <Users className="w-6 h-6" />,

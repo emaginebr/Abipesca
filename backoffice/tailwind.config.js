@@ -4,8 +4,6 @@ export default {
   content: [
     './index.html',
     './src/**/*.{js,ts,jsx,tsx}',
-    '../nnews-react/src/**/*.{js,ts,jsx,tsx}',
-    '../BazzucaMedia/bazzuca-react/src/**/*.{js,ts,jsx,tsx}',
   ],
   theme: {
     container: {

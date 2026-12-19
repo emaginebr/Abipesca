@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
-import { ROUTES } from '../lib/constants';
+import { NEWS_EDITOR_ROLE, ROUTES } from '../lib/constants';
 import { ADMIN_NAMESPACE } from '../i18n';
 import { UserMenu } from './UserMenu';
 import { LanguageSelector } from './LanguageSelector';
@@ -14,29 +14,23 @@ import {
   ChevronDown,
   Users,
   FileText,
-  Calendar,
   Search,
   ShieldCheck,
-  Megaphone,
 } from 'lucide-react';
 
 export function Navbar() {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, hasRole } = useAuth();
+  const canEditNews = hasRole(NEWS_EDITOR_ROLE);
   const { t } = useTranslation(ADMIN_NAMESPACE);
   const [newsOpen, setNewsOpen] = useState(false);
-  const [campaignsOpen, setCampaignsOpen] = useState(false);
   const [usersOpen, setUsersOpen] = useState(false);
   const newsRef = useRef<HTMLDivElement>(null);
-  const campaignsRef = useRef<HTMLDivElement>(null);
   const usersRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (newsRef.current && !newsRef.current.contains(event.target as Node)) {
         setNewsOpen(false);
-      }
-      if (campaignsRef.current && !campaignsRef.current.contains(event.target as Node)) {
-        setCampaignsOpen(false);
       }
       if (usersRef.current && !usersRef.current.contains(event.target as Node)) {
         setUsersOpen(false);
@@ -48,7 +42,7 @@ export function Navbar() {
 
   const closeAll = () => {
     setNewsOpen(false);
-    setCampaignsOpen(false);
+   
     setUsersOpen(false);
   };
 
@@ -78,10 +72,11 @@ export function Navbar() {
                   {t('navbar.dashboard')}
                 </Link>
 
-                {/* News Dropdown */}
+                {/* News Dropdown (role "editor" or admin) */}
+                {canEditNews && (
                 <div ref={newsRef} className="relative">
                   <button
-                    onClick={() => { setNewsOpen(!newsOpen); setCampaignsOpen(false); setUsersOpen(false); }}
+                    onClick={() => { setNewsOpen(!newsOpen); setUsersOpen(false); }}
                     className={linkClass}
                   >
                     <Newspaper className="w-4 h-4" />
@@ -117,52 +112,13 @@ export function Navbar() {
                     </div>
                   )}
                 </div>
-
-                {/* Campaigns Dropdown (was Bazzuca) */}
-                <div ref={campaignsRef} className="relative">
-                  <button
-                    onClick={() => { setCampaignsOpen(!campaignsOpen); setNewsOpen(false); setUsersOpen(false); }}
-                    className={linkClass}
-                  >
-                    <Megaphone className="w-4 h-4" />
-                    {t('navbar.campaigns')}
-                    <ChevronDown className={`w-3 h-3 transition-transform ${campaignsOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {campaignsOpen && (
-                    <div className="absolute left-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                      <Link
-                        to={ROUTES.CLIENTS}
-                        onClick={closeAll}
-                        className={`${dropdownItemClass} rounded-t-lg`}
-                      >
-                        <Users className="w-4 h-4" />
-                        {t('navbar.clients')}
-                      </Link>
-                      <Link
-                        to={ROUTES.POSTS}
-                        onClick={closeAll}
-                        className={dropdownItemClass}
-                      >
-                        <FileText className="w-4 h-4" />
-                        {t('navbar.posts')}
-                      </Link>
-                      <Link
-                        to={ROUTES.CALENDAR}
-                        onClick={closeAll}
-                        className={`${dropdownItemClass} rounded-b-lg`}
-                      >
-                        <Calendar className="w-4 h-4" />
-                        {t('navbar.calendar')}
-                      </Link>
-                    </div>
-                  )}
-                </div>
+                )}
 
                 {/* Users Dropdown (Users + Roles) — admin only */}
                 {isAdmin && (
                 <div ref={usersRef} className="relative">
                   <button
-                    onClick={() => { setUsersOpen(!usersOpen); setNewsOpen(false); setCampaignsOpen(false); }}
+                    onClick={() => { setUsersOpen(!usersOpen); setNewsOpen(false); }}
                     className={linkClass}
                   >
                     <Users className="w-4 h-4" />

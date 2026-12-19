@@ -1,8 +1,8 @@
 namespace Abipesca.DTO.Settings;
 
 /// <summary>
-/// JWT settings (section "Jwt"). Issuer/Audience default to the values accepted by the
-/// NAuthHandler used by NNews and Bazzuca (read-only submodules).
+/// JWT settings (section "Jwt"). Issuer/Audience keep the legacy NAuth values so tokens already
+/// issued stay valid (no other service validates them any more).
 /// </summary>
 public class JwtSettings
 {

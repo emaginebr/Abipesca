@@ -17,23 +17,17 @@ export const ROUTES = {
   ROLES: '/roles',
   USER_EDIT: '/user-edit',
 
-  // NNews
+  // News (own backend /news module)
   ARTICLES: '/articles',
   ARTICLES_NEW: '/articles/new',
   ARTICLES_EDIT: (id: string) => `/articles/${id}`,
-  ARTICLES_AI: '/articles/ai',
   CATEGORIES: '/categories',
   TAGS: '/tags',
 
-  // Bazzuca
-  CLIENTS: '/clients',
-  CLIENT_NETWORKS: (clientId: string) => `/clients/${clientId}/networks`,
-  POSTS: '/posts',
-  POSTS_CREATE: '/posts/create',
-  POSTS_EDIT: (postId: string) => `/posts/${postId}/edit`,
-  POSTS_VIEW: (postId: string) => `/posts/${postId}/view`,
-  CALENDAR: '/calendar',
 } as const;
+
+/** Role slug that grants access to the news module (admins always pass). */
+export const NEWS_EDITOR_ROLE = 'editor';
 
 export const EXTERNAL_LINKS = {
   TERMS: '/terms',

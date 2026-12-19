@@ -9,30 +9,9 @@ ARG VITE_APP_VERSION=
 ENV VITE_APP_VERSION=$VITE_APP_VERSION
 RUN npm run build
 
-# Stage 1b: Backoffice (painel em /backoffice) — depende dos pacotes locais nnews-react e bazzuca-react
+# Stage 1b: Backoffice (painel em /backoffice) — projeto independente em backoffice/
 FROM node:22-alpine AS backoffice-build
 
-# ── Build nnews-react ──
-WORKDIR /src
-COPY nnews-react/package.json nnews-react/package-lock.json* ./nnews-react/
-WORKDIR /src/nnews-react
-RUN npm install
-WORKDIR /src
-COPY nnews-react/ ./nnews-react/
-WORKDIR /src/nnews-react
-RUN npm run build
-
-# ── Build bazzuca-react ──
-WORKDIR /src
-COPY BazzucaMedia/bazzuca-react/package.json BazzucaMedia/bazzuca-react/package-lock.json* ./BazzucaMedia/bazzuca-react/
-WORKDIR /src/BazzucaMedia/bazzuca-react
-RUN npm install
-WORKDIR /src
-COPY BazzucaMedia/bazzuca-react/ ./BazzucaMedia/bazzuca-react/
-WORKDIR /src/BazzucaMedia/bazzuca-react
-RUN npm run build
-
-# ── Build backoffice ──
 WORKDIR /src
 COPY backoffice/package.json backoffice/package-lock.json* ./backoffice/
 WORKDIR /src/backoffice

@@ -59,9 +59,9 @@ docker-compose down                      # Stop all services
 ## Architecture
 
 ```
-Nginx (:80)
+abipesca-backoffice (nginx :80)
 ├── /backoffice  → React SPA admin panel from backoffice/ (/admin → 301 /backoffice)
-├── /app         → ABIPESCA Conecta PWA for members from app/
+├── /app         → proxied to abipesca-app (ABIPESCA Conecta PWA for members, from app/)
 └── /api/abipesca/ → abipesca-api:8080 (own backend - auth, users, roles, news)
 
 The API uses:
@@ -115,10 +115,12 @@ The API uses:
 
 ### Docker Build Chain
 
-The nginx Dockerfile (`docker/nginx/Dockerfile`) is a multi-stage build:
-1. Stage `app-build`: builds `app/` alone
-2. Stage `backoffice-build`: builds `backoffice/` alone
-3. Copies `backoffice/dist` (served under `/backoffice`) and `app/dist` (served under `/app`) to nginx
+Each front-end has its own image (Dockerfile + nginx.conf in its folder, build context = the folder):
+- `app/Dockerfile` → container `abipesca-app`: builds the PWA and serves it under `/app/` (no published
+  port; build arg `VITE_APP_VERSION` from `APP_VERSION` in `.env`)
+- `backoffice/Dockerfile` → container `abipesca-backoffice`: builds the panel and serves `/backoffice/`;
+  it is also the local entry point on `:80` (proxies `/api/abipesca/` → `abipesca-api` and `/app` →
+  `abipesca-app`, redirects `/admin` and `/`)
 
 ## Key Conventions
 

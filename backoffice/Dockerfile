@@ -1,6 +1,6 @@
 # Backoffice (painel administrativo) — imagem própria, servida em /backoffice/.
-# Também é a porta de entrada local (:80): encaminha /api/abipesca para a API e /app para o
-# container do app. Build: docker build -t abipesca-backoffice ./backoffice
+# Porta própria (padrão 80); encaminha /api/abipesca para a API. Não serve nem encaminha o app
+# (abipesca-app tem container e porta próprios). Build: docker build -t abipesca-backoffice ./backoffice
 
 # Stage 1: build
 FROM node:22-alpine AS build

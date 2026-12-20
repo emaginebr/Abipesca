@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { AlertTriangle } from 'lucide-react';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import {
   Modal,
@@ -9,6 +10,7 @@ import {
   ModalDescription,
   ModalClose,
 } from "./Modal";
+import { Button, type ButtonVariant } from "./Button";
 import { cn } from "../../lib/utils";
 
 type ConfirmVariant = "danger" | "warning" | "default";
@@ -25,13 +27,15 @@ interface ConfirmModalProps {
   loading?: boolean;
 }
 
-const variantStyles: Record<ConfirmVariant, string> = {
-  danger:
-    "bg-red-600 hover:bg-red-700 text-white focus:ring-red-500",
-  warning:
-    "bg-brand-orange hover:bg-orange-600 text-white focus:ring-orange-400",
-  default:
-    "bg-brand-blue hover:bg-blue-600 text-white focus:ring-brand-blue",
+const confirmButtonVariant: Record<ConfirmVariant, ButtonVariant> = {
+  danger: "danger",
+  warning: "primary",
+  default: "primary",
+};
+
+const iconTileClass: Record<Exclude<ConfirmVariant, "default">, string> = {
+  danger: "bg-destructive/10 text-destructive",
+  warning: "bg-brand-gold-soft text-brand-gold-ink",
 };
 
 export function ConfirmModal({
@@ -58,33 +62,38 @@ export function ConfirmModal({
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
       <ModalContent className="max-w-md">
-        <ModalHeader>
-          <ModalTitle>{title}</ModalTitle>
-          {description && (
-            <ModalDescription>{description}</ModalDescription>
+        <div className="flex items-start gap-4">
+          {variant !== "default" && (
+            <span
+              className={cn(
+                "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
+                iconTileClass[variant]
+              )}
+              aria-hidden="true"
+            >
+              <AlertTriangle className="h-6 w-6" />
+            </span>
           )}
-        </ModalHeader>
+          <ModalHeader className="mb-0 min-w-0">
+            <ModalTitle>{title}</ModalTitle>
+            {description && (
+              <ModalDescription className="break-words">{description}</ModalDescription>
+            )}
+          </ModalHeader>
+        </div>
         <ModalFooter>
           <ModalClose asChild>
-            <button
-              type="button"
-              disabled={loading}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2"
-            >
+            <Button variant="secondary" disabled={loading}>
               {resolvedCancelLabel}
-            </button>
+            </Button>
           </ModalClose>
-          <button
-            type="button"
+          <Button
+            variant={confirmButtonVariant[variant]}
             onClick={handleConfirm}
             disabled={loading}
-            className={cn(
-              "px-4 py-2 rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed",
-              variantStyles[variant]
-            )}
           >
             {loading ? t('common.loading') : resolvedConfirmLabel}
-          </button>
+          </Button>
         </ModalFooter>
       </ModalContent>
     </Modal>

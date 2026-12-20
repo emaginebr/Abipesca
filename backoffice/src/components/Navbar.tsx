@@ -1,11 +1,13 @@
-import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useRef, useEffect, useId, type KeyboardEvent, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { NEWS_EDITOR_ROLE, ROUTES } from '../lib/constants';
 import { ADMIN_NAMESPACE } from '../i18n';
+import { cn } from '../lib/utils';
 import { UserMenu } from './UserMenu';
 import { LanguageSelector } from './LanguageSelector';
+import { buttonVariants } from './ui/Button';
 import {
   LayoutDashboard,
   Newspaper,
@@ -16,164 +18,362 @@ import {
   FileText,
   Search,
   ShieldCheck,
+  Menu,
+  X,
 } from 'lucide-react';
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: ReactNode;
+}
+
+const NEWS_PATHS = [ROUTES.ARTICLES, ROUTES.CATEGORIES, ROUTES.TAGS];
+const USER_PATHS = [ROUTES.SEARCH_USERS, ROUTES.ROLES, ROUTES.USER_EDIT];
+
+function matchesPath(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+const linkBaseClass =
+  'relative inline-flex items-center gap-2 min-h-11 px-3 lg:px-4 rounded-md text-base font-medium ' +
+  'text-foreground/80 hover:text-primary hover:bg-accent-soft transition-colors';
+
+const activeLinkClass =
+  'text-primary after:absolute after:inset-x-3 after:-bottom-[15px] after:h-[3px] after:rounded-full after:bg-accent';
+
+const dropdownItemClass =
+  'flex items-center gap-3 min-h-11 px-3 rounded-md text-base text-popover-foreground ' +
+  'hover:bg-accent-soft hover:text-primary focus-visible:bg-accent-soft focus-visible:text-primary transition-colors';
+
+interface NavDropdownProps {
+  label: string;
+  icon: ReactNode;
+  items: NavItem[];
+  active: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  pathname: string;
+}
+
+/** Desktop dropdown: opens on click, closes on Esc / outside click, arrow keys move between items. */
+function NavDropdown({ label, icon, items, active, open, onOpenChange, pathname }: NavDropdownProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        onOpenChange(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open, onOpenChange]);
+
+  const focusItem = (index: number) => {
+    const nodes = menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    if (!nodes || nodes.length === 0) return;
+    const next = (index + nodes.length) % nodes.length;
+    nodes[next]?.focus();
+  };
+
+  const handleButtonKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      onOpenChange(true);
+      window.requestAnimationFrame(() => focusItem(0));
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      onOpenChange(false);
+    }
+  };
+
+  const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const nodes = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const current = nodes.findIndex((node) => node === document.activeElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusItem(current + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusItem(current - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusItem(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusItem(nodes.length - 1);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      onOpenChange(false);
+      buttonRef.current?.focus();
+    } else if (event.key === 'Tab') {
+      onOpenChange(false);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => onOpenChange(!open)}
+        onKeyDown={handleButtonKeyDown}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-controls={open ? menuId : undefined}
+        className={cn(linkBaseClass, active && activeLinkClass)}
+      >
+        <span className="[&_svg]:h-5 [&_svg]:w-5" aria-hidden="true">{icon}</span>
+        {label}
+        <ChevronDown
+          className={cn('h-4 w-4 transition-transform', open && 'rotate-180')}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label={label}
+          onKeyDown={handleMenuKeyDown}
+          className="absolute left-0 z-50 mt-2 w-60 rounded-lg border border-border bg-popover p-1.5 shadow-brand-2"
+        >
+          {items.map((item) => {
+            const isCurrent = matchesPath(pathname, item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                role="menuitem"
+                aria-current={isCurrent ? 'page' : undefined}
+                onClick={() => onOpenChange(false)}
+                className={cn(dropdownItemClass, isCurrent && 'bg-accent-soft text-primary font-medium')}
+              >
+                <span className="[&_svg]:h-5 [&_svg]:w-5" aria-hidden="true">{item.icon}</span>
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Navbar() {
   const { isAuthenticated, isAdmin, hasRole } = useAuth();
   const canEditNews = hasRole(NEWS_EDITOR_ROLE);
   const { t } = useTranslation(ADMIN_NAMESPACE);
+  const { pathname } = useLocation();
   const [newsOpen, setNewsOpen] = useState(false);
   const [usersOpen, setUsersOpen] = useState(false);
-  const newsRef = useRef<HTMLDivElement>(null);
-  const usersRef = useRef<HTMLDivElement>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobilePanelId = useId();
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (newsRef.current && !newsRef.current.contains(event.target as Node)) {
-        setNewsOpen(false);
-      }
-      if (usersRef.current && !usersRef.current.contains(event.target as Node)) {
-        setUsersOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const newsItems: NavItem[] = [
+    { to: ROUTES.ARTICLES, label: t('navbar.articles'), icon: <FileText /> },
+    { to: ROUTES.CATEGORIES, label: t('navbar.categories'), icon: <FolderOpen /> },
+    { to: ROUTES.TAGS, label: t('navbar.tags'), icon: <Tag /> },
+  ];
 
-  const closeAll = () => {
-    setNewsOpen(false);
-   
-    setUsersOpen(false);
+  const userItems: NavItem[] = [
+    { to: ROUTES.SEARCH_USERS, label: t('navbar.searchUsers'), icon: <Search /> },
+    { to: ROUTES.ROLES, label: t('navbar.roles'), icon: <ShieldCheck /> },
+  ];
+
+  const dashboardActive = matchesPath(pathname, ROUTES.DASHBOARD);
+  const newsActive = NEWS_PATHS.some((p) => matchesPath(pathname, p));
+  const usersActive = USER_PATHS.some((p) => matchesPath(pathname, p));
+
+  const handleNewsOpen = (open: boolean) => {
+    setNewsOpen(open);
+    if (open) setUsersOpen(false);
   };
 
-  const linkClass =
-    'flex items-center gap-2 px-4 py-2 text-sm font-medium text-brand-navy/80 hover:text-brand-blue transition-colors';
+  const handleUsersOpen = (open: boolean) => {
+    setUsersOpen(open);
+    if (open) setNewsOpen(false);
+  };
 
-  const dropdownItemClass =
-    'flex items-center gap-2 px-4 py-2 text-sm text-brand-navy/80 hover:bg-brand-blue/5 hover:text-brand-blue transition-colors';
+  const closeMobile = () => setMobileOpen(false);
+
+  const mobileLinkClass = (active: boolean) =>
+    cn(
+      'flex items-center gap-3 min-h-12 px-3 rounded-md text-lg font-medium text-foreground/85',
+      'hover:bg-accent-soft hover:text-primary transition-colors [&_svg]:h-5 [&_svg]:w-5',
+      active && 'bg-accent-soft text-primary'
+    );
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-6">
-            <Link to={ROUTES.HOME} className="flex items-center">
-              <img
-                src="/backoffice/abipesca-logo.png"
-                alt="Abipesca"
-                className="h-9 w-auto"
-              />
+    <nav className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur" aria-label={t('navbar.mainNavigation')}>
+      <div
+        className="h-1 bg-gradient-to-r from-brand-teal-logo via-brand-teal-logo to-brand-gold"
+        aria-hidden="true"
+      />
+      <div className="container">
+        <div className="flex h-[72px] items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center">
+            <Link
+              to={ROUTES.HOME}
+              className="mr-2 flex shrink-0 items-center rounded-md border-r border-border pr-4 sm:pr-6"
+            >
+              <img src="/backoffice/abipesca-logo.png" alt="Abipesca" className="h-11 w-auto" />
             </Link>
 
             {isAuthenticated && (
-              <>
-                <Link to={ROUTES.DASHBOARD} className={linkClass}>
-                  <LayoutDashboard className="w-4 h-4" />
+              <div className="hidden items-center gap-1 lg:flex">
+                <Link
+                  to={ROUTES.DASHBOARD}
+                  aria-current={dashboardActive ? 'page' : undefined}
+                  className={cn(linkBaseClass, dashboardActive && activeLinkClass)}
+                >
+                  <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
                   {t('navbar.dashboard')}
                 </Link>
 
                 {/* News Dropdown (role "editor" or admin) */}
                 {canEditNews && (
-                <div ref={newsRef} className="relative">
-                  <button
-                    onClick={() => { setNewsOpen(!newsOpen); setUsersOpen(false); }}
-                    className={linkClass}
-                  >
-                    <Newspaper className="w-4 h-4" />
-                    {t('navbar.news')}
-                    <ChevronDown className={`w-3 h-3 transition-transform ${newsOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {newsOpen && (
-                    <div className="absolute left-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                      <Link
-                        to={ROUTES.ARTICLES}
-                        onClick={closeAll}
-                        className={`${dropdownItemClass} rounded-t-lg`}
-                      >
-                        <FileText className="w-4 h-4" />
-                        {t('navbar.articles')}
-                      </Link>
-                      <Link
-                        to={ROUTES.CATEGORIES}
-                        onClick={closeAll}
-                        className={dropdownItemClass}
-                      >
-                        <FolderOpen className="w-4 h-4" />
-                        {t('navbar.categories')}
-                      </Link>
-                      <Link
-                        to={ROUTES.TAGS}
-                        onClick={closeAll}
-                        className={`${dropdownItemClass} rounded-b-lg`}
-                      >
-                        <Tag className="w-4 h-4" />
-                        {t('navbar.tags')}
-                      </Link>
-                    </div>
-                  )}
-                </div>
+                  <NavDropdown
+                    label={t('navbar.news')}
+                    icon={<Newspaper />}
+                    items={newsItems}
+                    active={newsActive}
+                    open={newsOpen}
+                    onOpenChange={handleNewsOpen}
+                    pathname={pathname}
+                  />
                 )}
 
                 {/* Users Dropdown (Users + Roles) — admin only */}
                 {isAdmin && (
-                <div ref={usersRef} className="relative">
-                  <button
-                    onClick={() => { setUsersOpen(!usersOpen); setNewsOpen(false); }}
-                    className={linkClass}
-                  >
-                    <Users className="w-4 h-4" />
-                    {t('navbar.users')}
-                    <ChevronDown className={`w-3 h-3 transition-transform ${usersOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {usersOpen && (
-                    <div className="absolute left-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                      <Link
-                        to={ROUTES.SEARCH_USERS}
-                        onClick={closeAll}
-                        className={`${dropdownItemClass} rounded-t-lg`}
-                      >
-                        <Search className="w-4 h-4" />
-                        {t('navbar.searchUsers')}
-                      </Link>
-                      <Link
-                        to={ROUTES.ROLES}
-                        onClick={closeAll}
-                        className={`${dropdownItemClass} rounded-b-lg`}
-                      >
-                        <ShieldCheck className="w-4 h-4" />
-                        {t('navbar.roles')}
-                      </Link>
-                    </div>
-                  )}
-                </div>
+                  <NavDropdown
+                    label={t('navbar.users')}
+                    icon={<Users />}
+                    items={userItems}
+                    active={usersActive}
+                    open={usersOpen}
+                    onOpenChange={handleUsersOpen}
+                    pathname={pathname}
+                  />
                 )}
-              </>
+              </div>
             )}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             <LanguageSelector />
             {isAuthenticated ? (
               <UserMenu />
             ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  to={ROUTES.LOGIN}
-                  className="px-4 py-2 text-sm font-medium text-brand-navy/80 hover:text-brand-blue transition-colors"
-                >
+              <div className="hidden items-center gap-2 sm:flex">
+                <Link to={ROUTES.LOGIN} className={buttonVariants({ variant: 'ghost' })}>
                   {t('navbar.login')}
                 </Link>
+                <Link to={ROUTES.REGISTER} className={buttonVariants({ variant: 'primary' })}>
+                  {t('navbar.signUp')}
+                </Link>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-expanded={mobileOpen}
+              aria-controls={mobilePanelId}
+              aria-label={mobileOpen ? t('navbar.closeMenu') : t('navbar.openMenu')}
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'icon' }),
+                'lg:hidden',
+                !isAuthenticated && 'sm:hidden'
+              )}
+            >
+              {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {mobileOpen && (
+        <div
+          id={mobilePanelId}
+          className={cn('border-t border-border bg-card lg:hidden', !isAuthenticated && 'sm:hidden')}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setMobileOpen(false);
+          }}
+        >
+          <div className="container space-y-1 py-4">
+            {isAuthenticated ? (
+              <>
                 <Link
-                  to={ROUTES.REGISTER}
-                  className="px-4 py-2 text-sm font-medium bg-brand-blue text-white rounded-lg hover:bg-blue-600 transition-colors"
+                  to={ROUTES.DASHBOARD}
+                  onClick={closeMobile}
+                  aria-current={dashboardActive ? 'page' : undefined}
+                  className={mobileLinkClass(dashboardActive)}
                 >
+                  <LayoutDashboard aria-hidden="true" />
+                  {t('navbar.dashboard')}
+                </Link>
+
+                {canEditNews && (
+                  <div className="pt-3">
+                    <p className="px-3 pb-1 text-sm font-semibold text-muted-foreground">{t('navbar.news')}</p>
+                    {newsItems.map((item) => {
+                      const active = matchesPath(pathname, item.to);
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={closeMobile}
+                          aria-current={active ? 'page' : undefined}
+                          className={mobileLinkClass(active)}
+                        >
+                          <span aria-hidden="true">{item.icon}</span>
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {isAdmin && (
+                  <div className="pt-3">
+                    <p className="px-3 pb-1 text-sm font-semibold text-muted-foreground">{t('navbar.users')}</p>
+                    {userItems.map((item) => {
+                      const active = matchesPath(pathname, item.to);
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={closeMobile}
+                          aria-current={active ? 'page' : undefined}
+                          className={mobileLinkClass(active)}
+                        >
+                          <span aria-hidden="true">{item.icon}</span>
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <Link to={ROUTES.LOGIN} onClick={closeMobile} className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+                  {t('navbar.login')}
+                </Link>
+                <Link to={ROUTES.REGISTER} onClick={closeMobile} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
                   {t('navbar.signUp')}
                 </Link>
               </div>
             )}
           </div>
         </div>
-      </div>
+      )}
     </nav>
   );
 }

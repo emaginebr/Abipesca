@@ -10,6 +10,12 @@ const pt = {
     roles: 'Funções',
     login: 'Entrar',
     signUp: 'Cadastrar',
+    openMenu: 'Abrir menu',
+    closeMenu: 'Fechar menu',
+    mainNavigation: 'Navegação principal',
+  },
+  layout: {
+    skipToContent: 'Pular para o conteúdo',
   },
   userMenu: {
     profile: 'Perfil',
@@ -95,6 +101,8 @@ const pt = {
     user: 'Usuário',
     active: 'Ativo',
     inactive: 'Inativo',
+    brandTitle: 'Painel ABIPESCA',
+    brandSubtitle: 'Gestão de notícias, usuários e permissões da associação em um só lugar.',
   },
   login: {
     title: 'Bem-vindo de Volta',
@@ -151,6 +159,7 @@ const pt = {
     edit: 'Editar nome',
     saving: 'Salvando...',
     updatedSuccess: 'Perfil atualizado com sucesso!',
+    pageDescription: 'Seus dados de acesso e informações da conta',
   },
   changePassword: {
     title: 'Alterar Senha',
@@ -218,9 +227,12 @@ const pt = {
     updatedSuccess: 'Usuário "{{name}}" atualizado com sucesso!',
     createdSuccess: 'Usuário "{{name}}" criado com sucesso!',
     errorSaving: 'Erro: {{message}}',
+    pageDescription: 'Dados, perfil de acesso e funções do usuário',
   },
   articles: {
     title: 'Artigos',
+    pageDescription: 'Crie, revise, agende e publique as notícias da associação',
+    editPageDescription: 'Preencha o conteúdo e defina categoria, tags e publicação',
     newArticle: 'Novo Artigo',
     loading: 'Carregando artigos...',
     errorLoading: 'Erro ao carregar artigos',
@@ -322,6 +334,7 @@ const pt = {
   },
   categories: {
     title: 'Categorias',
+    pageDescription: 'Organize as editorias das notícias em níveis',
     newCategory: 'Nova Categoria',
     searchPlaceholder: 'Buscar categorias...',
     loading: 'Carregando categorias...',
@@ -358,6 +371,7 @@ const pt = {
   },
   tags: {
     title: 'Tags',
+    pageDescription: 'Gerencie, renomeie e mescle as tags usadas nos artigos',
     mergeTags: 'Mesclar Tags',
     newTag: 'Nova Tag',
     searchPlaceholder: 'Buscar tags...',

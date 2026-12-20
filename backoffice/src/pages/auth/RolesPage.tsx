@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Pencil, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Loader2, Pencil, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
 import { authService } from '../../Services/authService';
 import type { RoleInfo } from '../../types/auth';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { getApiErrorMessage } from '../../lib/apiError';
-import { Card, CardContent } from '../../components/ui/Card';
+import { cn } from '../../lib/utils';
+import { Card } from '../../components/ui/Card';
 import { Modal, ModalClose, ModalContent, ModalHeader, ModalTitle } from '../../components/ui/Modal';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
-import { ActionButton, PageSpinner, TextField } from '../../components/auth/FormControls';
+import { buttonVariants } from '../../components/ui/Button';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { PageHeader } from '../../components/PageHeader';
+import { ActionButton, TextField } from '../../components/auth/FormControls';
 
 type ModalMode = 'create' | 'edit' | null;
 
@@ -109,85 +113,94 @@ export default function RolesPage() {
   };
 
   return (
-    <div className="container mx-auto px-4">
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-brand-navy dark:text-white">{t('roles.title')}</h1>
-          <p className="mt-2 text-gray-600 dark:text-slate-400">{t('roles.description')}</p>
-        </div>
-        <ActionButton onClick={openCreate}>
-          <Plus className="w-4 h-4" />
-          {t('roles.createNew')}
-        </ActionButton>
-      </div>
+    <div className="mx-auto max-w-4xl">
+      <PageHeader
+        title={t('roles.title')}
+        description={t('roles.description')}
+        icon={<ShieldCheck />}
+        actions={
+          <ActionButton onClick={openCreate}>
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            {t('roles.createNew')}
+          </ActionButton>
+        }
+      />
 
-      <Card className="pt-5 dark:bg-slate-900 dark:border-slate-800">
-        <CardContent>
-          {loading ? (
-            <PageSpinner />
-          ) : roles.length === 0 ? (
-            <div className="py-12 text-center text-gray-500 dark:text-slate-400">
-              <ShieldCheck className="w-10 h-10 mx-auto mb-3 text-gray-300 dark:text-slate-600" />
-              {t('roles.noRoles')}
-            </div>
-          ) : (
-            <ul className="divide-y divide-gray-100 dark:divide-slate-800">
-              {roles.map((role) => (
-                <li key={role.roleId} className="flex items-center justify-between gap-4 py-3">
+      <Card className="overflow-hidden">
+        {loading ? (
+          <StateBlock icon={<Loader2 className="animate-spin" />} title={t('common.loading')} />
+        ) : roles.length === 0 ? (
+          <StateBlock icon={<ShieldCheck />} title={t('roles.noRoles')} />
+        ) : (
+          <ul className="divide-y divide-border">
+            {roles.map((role) => (
+              <li
+                key={role.roleId}
+                className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-accent-soft/60"
+              >
+                <button
+                  type="button"
+                  onClick={() => openEdit(role)}
+                  className="group flex min-w-0 items-center gap-3 rounded-md text-left"
+                >
+                  <div
+                    className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-accent-soft text-primary"
+                    aria-hidden="true"
+                  >
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-foreground group-hover:text-primary">
+                      {role.name}
+                    </p>
+                    <p className="truncate font-mono text-sm text-muted-foreground">{role.slug}</p>
+                  </div>
+                </button>
+                <div className="flex flex-shrink-0 gap-1">
                   <button
                     type="button"
                     onClick={() => openEdit(role)}
-                    className="flex items-center gap-3 text-left min-w-0 group"
+                    className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                    aria-label={`${t('roles.editRole')}: ${role.name}`}
+                    title={t('roles.editRole')}
                   >
-                    <div className="w-9 h-9 rounded-lg bg-brand-blue/10 text-brand-blue flex items-center justify-center flex-shrink-0">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-brand-navy dark:text-slate-100 group-hover:text-brand-blue truncate">
-                        {role.name}
-                      </p>
-                      <p className="font-mono text-xs text-gray-500 dark:text-slate-400 truncate">{role.slug}</p>
-                    </div>
+                    <Pencil className="h-5 w-5" aria-hidden="true" />
                   </button>
-                  <div className="flex gap-1 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(role)}
-                      className="p-2 rounded-md text-gray-500 hover:text-brand-blue hover:bg-brand-blue/10 dark:text-slate-400"
-                      aria-label={t('roles.editRole')}
-                      title={t('roles.editRole')}
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRoleToDelete(role)}
-                      className="p-2 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 dark:text-slate-400 dark:hover:bg-red-900/20"
-                      aria-label={t('common.delete')}
-                      title={t('common.delete')}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
+                  <button
+                    type="button"
+                    onClick={() => setRoleToDelete(role)}
+                    className={cn(
+                      buttonVariants({ variant: 'ghost', size: 'icon' }),
+                      'text-destructive hover:bg-destructive/10 hover:text-destructive'
+                    )}
+                    aria-label={`${t('common.delete')}: ${role.name}`}
+                    title={t('common.delete')}
+                  >
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       <Modal open={modalMode !== null} onOpenChange={(open) => { if (!open) closeModal(); }}>
         <ModalContent className="max-w-lg">
-          <ModalHeader className="flex flex-row items-center justify-between">
+          <ModalHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
             <ModalTitle>{modalMode === 'create' ? t('roles.createNew') : t('roles.editRole')}</ModalTitle>
             <ModalClose asChild>
-              <button className="text-gray-500 hover:text-gray-700 transition-colors" aria-label={t('common.cancel')}>
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-mr-2 -mt-2')}
+                aria-label={t('common.cancel')}
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </ModalClose>
           </ModalHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <TextField
               label={t('roles.name')}
               placeholder={t('roles.namePlaceholder')}
@@ -205,7 +218,7 @@ export default function RolesPage() {
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
               error={formErrors.slug}
             />
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
               <ActionButton variant="secondary" onClick={closeModal} disabled={saving}>
                 {t('common.cancel')}
               </ActionButton>

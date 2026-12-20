@@ -45,7 +45,7 @@ export function ResetPasswordPage() {
         title={t('resetPassword.title')}
         description={t('resetPassword.missingToken')}
         footer={
-          <Link to={ROUTES.FORGOT_PASSWORD} className="text-sm text-brand-blue hover:underline font-medium">
+          <Link to={ROUTES.FORGOT_PASSWORD} className="text-base font-medium text-primary underline-offset-4 hover:underline">
             {t('resetPassword.requestNewLink')}
           </Link>
         }
@@ -92,12 +92,12 @@ export function ResetPasswordPage() {
       title={t('resetPassword.title')}
       description={t('resetPassword.description')}
       footer={
-        <Link to={ROUTES.LOGIN} className="text-sm text-brand-blue hover:underline font-medium">
+        <Link to={ROUTES.LOGIN} className="text-base font-medium text-primary underline-offset-4 hover:underline">
           {t('forgotPassword.backToLogin')}
         </Link>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <PasswordField
           label={t('auth.newPassword')}
           autoComplete="new-password"
@@ -116,7 +116,7 @@ export function ResetPasswordPage() {
           onChange={(e) => setConfirm(e.target.value)}
           error={confirmError}
         />
-        <ActionButton type="submit" className="w-full" loading={submitting} loadingText={t('resetPassword.submitting')}>
+        <ActionButton type="submit" size="lg" className="w-full" loading={submitting} loadingText={t('resetPassword.submitting')}>
           {t('resetPassword.submit')}
         </ActionButton>
       </form>

@@ -45,9 +45,9 @@ export function ForgotPasswordPage() {
   const backLink = (
     <Link
       to={ROUTES.LOGIN}
-      className="inline-flex items-center gap-2 text-sm text-brand-blue hover:underline font-medium"
+      className="inline-flex items-center gap-2 text-base font-medium text-primary underline-offset-4 hover:underline"
     >
-      <ArrowLeft className="w-4 h-4" />
+      <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       {t('forgotPassword.backToLogin')}
     </Link>
   );
@@ -60,7 +60,7 @@ export function ForgotPasswordPage() {
         description={t('forgotPassword.emailSentDescription')}
         footer={backLink}
       >
-        <p className="text-center text-sm font-medium text-brand-navy dark:text-slate-200 break-all">{email}</p>
+        <p className="break-all text-center text-base font-medium text-foreground">{email}</p>
       </AuthCard>
     );
   }
@@ -72,7 +72,7 @@ export function ForgotPasswordPage() {
       description={t('forgotPassword.description')}
       footer={backLink}
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <TextField
           label={t('auth.email')}
           type="email"
@@ -86,6 +86,7 @@ export function ForgotPasswordPage() {
         />
         <ActionButton
           type="submit"
+          size="lg"
           className="w-full"
           loading={submitting}
           loadingText={t('forgotPassword.submitting')}

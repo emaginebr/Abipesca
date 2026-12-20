@@ -20,6 +20,7 @@ import {
   ArchiveRestore,
   FileCheck,
   Undo2,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { ADMIN_NAMESPACE } from '../../i18n';
@@ -28,6 +29,9 @@ import { ROUTES } from '../../lib/constants';
 import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { AiPromptModal } from '../../components/ai/AiPromptModal';
+import { getAiErrorMessage } from '../../components/ai/aiError';
+import { useAiStatus } from '../../components/ai/useAiStatus';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import {
   Modal,
@@ -118,6 +122,28 @@ export function ArticleListPage() {
   const [scheduleTarget, setScheduleTarget] = useState<ArticleSummaryInfo | null>(null);
   const [scheduleValue, setScheduleValue] = useState('');
   const [scheduleError, setScheduleError] = useState<string | null>(null);
+
+  const { status: aiStatus, refresh: refreshAiStatus } = useAiStatus();
+  const { generateArticle } = useNewsArticles();
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiWithCover, setAiWithCover] = useState(false);
+
+  const handleGenerateArticle = async (prompt: string) => {
+    setAiBusy(true);
+    try {
+      const result = await generateArticle(prompt, aiWithCover && aiStatus.imageEnabled);
+      result.warnings.forEach((warning) => toast.warning(warning));
+      toast.success(t('ai.draftCreated'));
+      setAiOpen(false);
+      navigate(ROUTES.ARTICLES_EDIT(String(result.article.articleId)));
+    } catch (err) {
+      toast.error(getAiErrorMessage(err, t));
+      refreshAiStatus();
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const dateLocale = language === 'pt' ? 'pt-BR' : 'en-US';
 
@@ -268,14 +294,52 @@ export function ArticleListPage() {
               <FileText className="h-8 w-8 text-brand-blue" />
               <CardTitle>{t('articles.title')}</CardTitle>
             </div>
-            <button
-              onClick={() => navigate(ROUTES.ARTICLES_NEW)}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              {t('articles.newArticle')}
-            </button>
+            <div className="flex items-center gap-2">
+              {aiStatus.textEnabled && (
+                <button
+                  onClick={() => setAiOpen(true)}
+                  disabled={aiStatus.textRemaining <= 0}
+                  title={t('ai.remaining', { count: aiStatus.textRemaining })}
+                  className="inline-flex items-center gap-2 rounded-lg border border-brand-orange px-4 py-2 text-sm font-medium text-brand-orange hover:bg-orange-50 disabled:opacity-50 transition-colors"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {t('ai.generateArticle')}
+                </button>
+              )}
+              <button
+                onClick={() => navigate(ROUTES.ARTICLES_NEW)}
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                {t('articles.newArticle')}
+              </button>
+            </div>
           </div>
+
+          <AiPromptModal
+            open={aiOpen}
+            onOpenChange={setAiOpen}
+            title={t('ai.generateArticleTitle')}
+            description={t('ai.generateArticleDescription')}
+            placeholder={t('ai.generateArticlePlaceholder')}
+            submitLabel={t('ai.generate')}
+            remaining={aiStatus.textRemaining}
+            busy={aiBusy}
+            onSubmit={handleGenerateArticle}
+          >
+            {aiStatus.imageEnabled && (
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={aiWithCover}
+                  onChange={(e) => setAiWithCover(e.target.checked)}
+                  disabled={aiBusy}
+                  className="h-4 w-4 rounded border-gray-300 text-brand-blue focus:ring-brand-blue"
+                />
+                {t('ai.withCover')}
+              </label>
+            )}
+          </AiPromptModal>
 
           {/* Filters */}
           <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">

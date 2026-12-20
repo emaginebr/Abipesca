@@ -45,5 +45,13 @@ public abstract class AbipescaControllerBase : ControllerBase
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable, ErrorResult.Of(ex.Message));
         }
+        catch (TooManyRequestsException ex)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, ErrorResult.Of(ex.Message));
+        }
+        catch (ExternalServiceException ex)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, ErrorResult.Of(ex.Message));
+        }
     }
 }

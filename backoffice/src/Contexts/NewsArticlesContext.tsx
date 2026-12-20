@@ -1,6 +1,9 @@
 import { createContext, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { newsService } from '../Services/newsService';
 import type {
+  AiArticleResult,
+  AiReviewResult,
+  AiStatusInfo,
   ArticleAction,
   ArticleInfo,
   ArticleInsertInfo,
@@ -32,6 +35,11 @@ export interface NewsArticlesContextType {
   deleteArticle: (articleId: number) => Promise<void>;
   uploadImage: (file: File, usage: NewsImageUsage) => Promise<NewsImageResult>;
   listRoles: () => Promise<RoleInfo[]>;
+  // AI (backend /ai routes; 503 off, 429 daily quota, 502 provider failure)
+  getAiStatus: () => Promise<AiStatusInfo>;
+  generateArticle: (prompt: string, withCover: boolean) => Promise<AiArticleResult>;
+  generateImage: (prompt: string, usage: NewsImageUsage) => Promise<NewsImageResult>;
+  reviewArticle: (articleId: number, instructions?: string) => Promise<AiReviewResult>;
 }
 
 const NewsArticlesContext = createContext<NewsArticlesContextType | undefined>(undefined);
@@ -160,6 +168,23 @@ export const NewsArticlesProvider = ({ children }: { children: ReactNode }) => {
 
   const listRoles = useCallback((): Promise<RoleInfo[]> => newsService.listRoles(), []);
 
+  const getAiStatus = useCallback((): Promise<AiStatusInfo> => newsService.getAiStatus(), []);
+
+  const generateArticle = useCallback(
+    (prompt: string, withCover: boolean): Promise<AiArticleResult> => newsService.generateArticle(prompt, withCover),
+    []
+  );
+
+  const generateImage = useCallback(
+    (prompt: string, usage: NewsImageUsage): Promise<NewsImageResult> => newsService.generateImage(prompt, usage),
+    []
+  );
+
+  const reviewArticle = useCallback(
+    (articleId: number, instructions?: string): Promise<AiReviewResult> => newsService.reviewArticle(articleId, instructions),
+    []
+  );
+
   const value = useMemo<NewsArticlesContextType>(
     () => ({
       page,
@@ -177,9 +202,14 @@ export const NewsArticlesProvider = ({ children }: { children: ReactNode }) => {
       deleteArticle,
       uploadImage,
       listRoles,
+      getAiStatus,
+      generateArticle,
+      generateImage,
+      reviewArticle,
     }),
     [page, lastParams, loading, error, loadArticles, refreshArticles, clearError, getArticle, createArticle,
-      updateArticle, publishArticle, transitionArticle, deleteArticle, uploadImage, listRoles]
+      updateArticle, publishArticle, transitionArticle, deleteArticle, uploadImage, listRoles, getAiStatus,
+      generateArticle, generateImage, reviewArticle]
   );
 
   return <NewsArticlesContext.Provider value={value}>{children}</NewsArticlesContext.Provider>;

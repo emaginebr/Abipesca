@@ -16,6 +16,8 @@ import {
   Save,
   Send,
   CalendarClock,
+  Sparkles,
+  Wand2,
 } from 'lucide-react';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { ROUTES } from '../../lib/constants';
@@ -27,10 +29,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { useNewsArticles } from '../../hooks/useNewsArticles';
 import { useNewsCategories } from '../../hooks/useNewsCategories';
 import { useNewsTags } from '../../hooks/useNewsTags';
+import { AiPromptModal } from '../../components/ai/AiPromptModal';
+import { AiReviewModal } from '../../components/ai/AiReviewModal';
+import { getAiErrorMessage } from '../../components/ai/aiError';
+import { useAiStatus } from '../../components/ai/useAiStatus';
 import {
   ArticleStatus,
   ContentType,
   type ArticleInfo,
+  type AiReviewResult,
   type ArticleInsertInfo,
   type NewsImageResult,
   type NewsImageUsage,
@@ -103,7 +110,8 @@ export function ArticleEditPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation(ADMIN_NAMESPACE);
-  const { getArticle, createArticle, updateArticle, publishArticle, uploadImage, listRoles } = useNewsArticles();
+  const { getArticle, createArticle, updateArticle, publishArticle, uploadImage, listRoles, generateImage, reviewArticle } =
+    useNewsArticles();
   const { flatTree, loadCategories } = useNewsCategories();
   const { searchTags } = useNewsTags();
 
@@ -125,6 +133,14 @@ export function ArticleEditPage() {
 
   const quillRef = useRef<ReactQuill | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  // AI (hidden when the backend reports it disabled)
+  const { status: aiStatus, refresh: refreshAiStatus } = useAiStatus();
+  const [aiImageUsage, setAiImageUsage] = useState<NewsImageUsage | null>(null);
+  const [aiReviewOpen, setAiReviewOpen] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiProposal, setAiProposal] = useState<AiReviewResult | null>(null);
+  const contentCursorRef = useRef<number | null>(null);
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -251,6 +267,67 @@ export function ArticleEditPage() {
     };
     input.click();
   }, [doUpload, t]);
+
+  const openContentImageAi = () => {
+    const editor = quillRef.current?.getEditor();
+    contentCursorRef.current = editor?.getSelection()?.index ?? null;
+    setAiImageUsage('content');
+  };
+
+  const handleGenerateImage = async (prompt: string) => {
+    if (!aiImageUsage) return;
+    setAiBusy(true);
+    try {
+      const result = await generateImage(prompt, aiImageUsage);
+      if (aiImageUsage === 'cover') {
+        setField('coverImageKey', result.key);
+        setField('coverPreviewUrl', result.url);
+      } else {
+        const editor = quillRef.current?.getEditor();
+        if (editor) {
+          const index = contentCursorRef.current ?? Math.max(0, editor.getLength() - 1);
+          editor.insertEmbed(index, 'image', result.url, 'user');
+          editor.setSelection(index + 1, 0, 'silent');
+        }
+      }
+      toast.success(t('ai.imageGenerated'));
+      setAiImageUsage(null);
+    } catch (err) {
+      toast.error(getAiErrorMessage(err, t));
+    } finally {
+      setAiBusy(false);
+      refreshAiStatus();
+    }
+  };
+
+  const handleReview = async (instructions: string) => {
+    if (articleId === null) return;
+    setAiBusy(true);
+    try {
+      const proposal = await reviewArticle(articleId, instructions || undefined);
+      setAiReviewOpen(false);
+      setAiProposal(proposal);
+    } catch (err) {
+      toast.error(getAiErrorMessage(err, t));
+    } finally {
+      setAiBusy(false);
+      refreshAiStatus();
+    }
+  };
+
+  const acceptProposal = (proposal: AiReviewResult) => {
+    setForm((prev) => ({
+      ...prev,
+      title: proposal.title.slice(0, TITLE_MAX),
+      summary: proposal.summary.slice(0, SUMMARY_MAX),
+      content: proposal.content,
+    }));
+    setAiProposal(null);
+    toast.success(t('ai.accepted'));
+  };
+
+  /** The review works on the saved version: block it while the form has unsaved changes. */
+  const hasUnsavedChanges = article !== null && JSON.stringify(formFromArticle(article)) !== JSON.stringify(form);
 
   const quillModules = useMemo(() => ({
     toolbar: {
@@ -557,6 +634,18 @@ export function ArticleEditPage() {
                       {coverUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                       {form.coverImageKey ? t('articles.coverReplace') : t('articles.coverUpload')}
                     </button>
+                    {aiStatus.imageEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => setAiImageUsage('cover')}
+                        disabled={coverUploading || aiStatus.imageRemaining <= 0}
+                        title={t('ai.remaining', { count: aiStatus.imageRemaining })}
+                        className="inline-flex items-center gap-2 rounded-lg border border-brand-orange px-3 py-2 text-sm font-medium text-brand-orange hover:bg-orange-50 disabled:opacity-50 transition-colors"
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        {t('ai.generateImage')}
+                      </button>
+                    )}
                     {form.coverImageKey && (
                       <button
                         type="button"
@@ -575,7 +664,38 @@ export function ArticleEditPage() {
 
               {/* Content */}
               <div>
-                <span className={labelClass}>{t('articles.fieldContent')}</span>
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <span className="block text-sm font-medium text-gray-700">{t('articles.fieldContent')}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {aiStatus.imageEnabled && (
+                      <button
+                        type="button"
+                        onClick={openContentImageAi}
+                        disabled={aiStatus.imageRemaining <= 0}
+                        title={t('ai.remaining', { count: aiStatus.imageRemaining })}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-brand-orange px-2.5 py-1 text-xs font-medium text-brand-orange hover:bg-orange-50 disabled:opacity-50 transition-colors"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {t('ai.generateImage')}
+                      </button>
+                    )}
+                    {aiStatus.textEnabled && isEditMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (hasUnsavedChanges) toast.warning(t('ai.reviewUnsaved'));
+                          else setAiReviewOpen(true);
+                        }}
+                        disabled={aiStatus.textRemaining <= 0}
+                        title={t('ai.remaining', { count: aiStatus.textRemaining })}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-brand-orange px-2.5 py-1 text-xs font-medium text-brand-orange hover:bg-orange-50 disabled:opacity-50 transition-colors"
+                      >
+                        <Wand2 className="h-3.5 w-3.5" />
+                        {t('ai.review')}
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <div
                   className={cn(
                     'rounded-lg bg-white [&_.ql-container]:min-h-[320px] [&_.ql-container]:text-base',
@@ -782,6 +902,31 @@ export function ArticleEditPage() {
               </div>
             </form>
           )}
+
+          <AiPromptModal
+            open={aiImageUsage !== null}
+            onOpenChange={(open) => { if (!open) setAiImageUsage(null); }}
+            title={t('ai.generateImageTitle')}
+            description={aiImageUsage === 'cover' ? t('ai.generateCoverDescription') : t('ai.generateContentImageDescription')}
+            placeholder={t('ai.generateImagePlaceholder')}
+            submitLabel={t('ai.generate')}
+            remaining={aiStatus.imageRemaining}
+            busy={aiBusy}
+            onSubmit={handleGenerateImage}
+          />
+          <AiPromptModal
+            open={aiReviewOpen}
+            onOpenChange={setAiReviewOpen}
+            title={t('ai.reviewTitle')}
+            description={t('ai.reviewDescription')}
+            placeholder={t('ai.reviewPlaceholder')}
+            submitLabel={t('ai.review')}
+            remaining={aiStatus.textRemaining}
+            busy={aiBusy}
+            optional
+            onSubmit={handleReview}
+          />
+          <AiReviewModal proposal={aiProposal} onDiscard={() => setAiProposal(null)} onAccept={acceptProposal} />
         </CardContent>
       </Card>
     </div>

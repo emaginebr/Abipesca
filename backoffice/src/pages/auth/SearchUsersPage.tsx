@@ -2,13 +2,18 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ChevronLeft, ChevronRight, Pencil, Search, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Inbox, Loader2, Pencil, Search, Users } from 'lucide-react';
 import { authService } from '../../Services/authService';
 import type { PagedResult, UserInfo } from '../../types/auth';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { ROUTES } from '../../lib/constants';
+import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { ActionButton, inputClass } from '../../components/auth/FormControls';
+import { buttonVariants } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { PageHeader } from '../../components/PageHeader';
 
 const PAGE_SIZE = 20;
 
@@ -50,99 +55,99 @@ export default function SearchUsersPage() {
   const totalPages = result ? Math.max(1, Math.ceil(result.total / (result.pageSize || PAGE_SIZE))) : 1;
   const users = result?.items ?? [];
 
-  const thClass = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400';
-
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-lg bg-brand-navy/10 dark:bg-slate-800 flex items-center justify-center">
-          <Users className="w-6 h-6 text-brand-navy dark:text-slate-100" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold text-brand-navy dark:text-white">{t('searchUsers.title')}</h1>
-          <p className="text-gray-600 dark:text-slate-400">{t('searchUsers.description')}</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl">
+      <PageHeader
+        title={t('searchUsers.title')}
+        description={t('searchUsers.description')}
+        icon={<Users />}
+      />
 
-      <form onSubmit={handleSearch} className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <input
-            type="search"
-            className={`${inputClass} pl-10`}
-            placeholder={t('searchUsers.searchPlaceholder')}
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            aria-label={t('searchUsers.search')}
-          />
-        </div>
-        <ActionButton type="submit">{t('searchUsers.search')}</ActionButton>
-      </form>
+      <Card className="overflow-hidden">
+        <form onSubmit={handleSearch} className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row md:p-6">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              className={cn(inputClass, 'pl-11')}
+              placeholder={t('searchUsers.searchPlaceholder')}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              aria-label={t('searchUsers.search')}
+            />
+          </div>
+          <ActionButton type="submit" className="min-h-12">
+            {t('searchUsers.search')}
+          </ActionButton>
+        </form>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm overflow-hidden">
         {loading && !result ? (
-          <div className="p-12 text-center text-gray-500 dark:text-slate-400">{t('searchUsers.loading')}</div>
+          <StateBlock icon={<Loader2 className="animate-spin" />} title={t('searchUsers.loading')} />
         ) : users.length === 0 ? (
-          <div className="p-12 text-center text-gray-500 dark:text-slate-400">{t('searchUsers.noUsers')}</div>
+          <StateBlock icon={<Inbox />} title={t('searchUsers.noUsers')} />
         ) : (
-          <div className={`overflow-x-auto transition-opacity ${loading ? 'opacity-60' : ''}`}>
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800">
-              <thead className="bg-gray-50 dark:bg-slate-800/50">
+          <div className={cn('overflow-x-auto transition-opacity', loading && 'opacity-60')} aria-busy={loading}>
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <th className={thClass}>{t('searchUsers.colName')}</th>
-                  <th className={thClass}>{t('searchUsers.colEmail')}</th>
-                  <th className={thClass}>{t('searchUsers.colProfile')}</th>
-                  <th className={thClass}>{t('searchUsers.colStatus')}</th>
-                  <th className={`${thClass} text-right`}>{t('searchUsers.colActions')}</th>
+                  <th scope="col">{t('searchUsers.colName')}</th>
+                  <th scope="col" className="hidden md:table-cell">{t('searchUsers.colEmail')}</th>
+                  <th scope="col">{t('searchUsers.colProfile')}</th>
+                  <th scope="col">{t('searchUsers.colStatus')}</th>
+                  <th scope="col" className="text-right">{t('searchUsers.colActions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+              <tbody>
                 {users.map((user) => (
-                  <tr
-                    key={user.userId}
-                    className="hover:bg-brand-blue/5 dark:hover:bg-slate-800/60 cursor-pointer transition-colors"
-                    onClick={() => handleEdit(user)}
-                  >
-                    <td className="px-4 py-3">
+                  <tr key={user.userId} className="cursor-pointer" onClick={() => handleEdit(user)}>
+                    <td className="min-w-[14rem]">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-brand-navy text-white flex items-center justify-center text-sm font-semibold flex-shrink-0">
+                        <div
+                          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-navy text-base font-semibold text-white"
+                          aria-hidden="true"
+                        >
                           {(user.name || user.email).charAt(0).toUpperCase()}
                         </div>
-                        <span className="font-medium text-brand-navy dark:text-slate-100">{user.name}</span>
+                        <div className="min-w-0">
+                          <span className="block break-words text-base font-medium text-foreground">{user.name}</span>
+                          <span className="block break-all text-xs text-muted-foreground md:hidden">{user.email}</span>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-slate-300 break-all">{user.email}</td>
-                    <td className="px-4 py-3">
+                    <td className="hidden break-all text-muted-foreground md:table-cell">{user.email}</td>
+                    <td>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          user.isAdmin ? 'bg-brand-orange/10 text-brand-orange' : 'bg-brand-blue/10 text-brand-blue'
-                        }`}
+                        className={cn(
+                          'badge-status',
+                          user.isAdmin
+                            ? 'bg-brand-gold-soft text-brand-gold-ink dark:bg-brand-gold/10 dark:text-brand-gold'
+                            : 'bg-accent-soft text-primary'
+                        )}
                       >
                         {user.isAdmin ? t('auth.admin') : t('auth.user')}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          user.isActive
-                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                            : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-400'
-                        }`}
-                      >
+                    <td>
+                      <span className={cn('badge-status', user.isActive ? 'badge-published' : 'badge-draft')}>
+                        <span className="badge-dot" aria-hidden="true" />
                         {user.isActive ? t('auth.active') : t('auth.inactive')}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="text-right">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleEdit(user);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-brand-blue hover:bg-brand-blue/10"
+                        className={buttonVariants({ variant: 'ghost', size: 'sm' })}
                         title={t('searchUsers.edit')}
+                        aria-label={`${t('searchUsers.edit')}: ${user.name}`}
                       >
-                        <Pencil className="w-4 h-4" />
+                        <Pencil className="h-5 w-5" aria-hidden="true" />
                         <span className="hidden sm:inline">{t('searchUsers.edit')}</span>
                       </button>
                     </td>
@@ -154,8 +159,8 @@ export default function SearchUsersPage() {
         )}
 
         {result && result.total > 0 && (
-          <div className="flex items-center justify-between gap-4 border-t border-gray-200 dark:border-slate-800 px-4 py-3">
-            <span className="text-sm text-gray-600 dark:text-slate-400">
+          <div className="flex flex-col gap-3 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-sm text-muted-foreground">
               {t('searchUsers.pageOf', { page: result.page, totalPages, total: result.total })}
             </span>
             <div className="flex gap-2">
@@ -165,7 +170,7 @@ export default function SearchUsersPage() {
                 disabled={page <= 1 || loading}
                 aria-label={t('common.previous')}
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 <span className="hidden sm:inline">{t('common.previous')}</span>
               </ActionButton>
               <ActionButton
@@ -175,12 +180,12 @@ export default function SearchUsersPage() {
                 aria-label={t('common.next')}
               >
                 <span className="hidden sm:inline">{t('common.next')}</span>
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
               </ActionButton>
             </div>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

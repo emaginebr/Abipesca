@@ -16,7 +16,7 @@ import {
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../lib/apiError';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import {
   Modal,
@@ -26,6 +26,10 @@ import {
   ModalTitle,
   ModalClose,
 } from '../../components/ui/Modal';
+import { Button, buttonVariants } from '../../components/ui/Button';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { PageHeader } from '../../components/PageHeader';
+import { inputClass, labelClass, selectClass } from '../../components/auth/FormControls';
 import { useNewsCategories } from '../../hooks/useNewsCategories';
 import type { CategoryNode } from '../../types/news';
 
@@ -36,6 +40,13 @@ function collectSubtreeIds(node: CategoryNode): Set<number> {
   walk(node);
   return ids;
 }
+
+const rowIconButton = buttonVariants({ variant: 'ghost', size: 'icon' });
+const rowDangerButton = buttonVariants({
+  variant: 'ghost',
+  size: 'icon',
+  className: 'text-destructive hover:bg-destructive/10 hover:text-destructive',
+});
 
 export function CategoryPage() {
   const { t } = useTranslation(ADMIN_NAMESPACE);
@@ -159,140 +170,128 @@ export function CategoryPage() {
     }
   };
 
-  const fieldClass =
-    'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
-
   return (
-    <div className="max-w-4xl mx-auto">
-      <Card>
-        <CardHeader className="p-6 pb-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <FolderOpen className="h-8 w-8 text-blue-600 dark:text-blue-400" />
-              <CardTitle>{t('categories.title')}</CardTitle>
-            </div>
-            <button
-              onClick={() => openCreateModal(null)}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              {t('categories.newCategory')}
-            </button>
-          </div>
+    <div className="mx-auto max-w-4xl">
+      <PageHeader
+        title={t('categories.title')}
+        description={t('categories.pageDescription')}
+        icon={<FolderOpen />}
+        actions={
+          <Button onClick={() => openCreateModal(null)}>
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            {t('categories.newCategory')}
+          </Button>
+        }
+      />
 
-          <div className="mt-6">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={t('categories.searchPlaceholder')}
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
+      <Card className="overflow-hidden">
+        <div className="border-b border-border p-5 md:p-6">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={t('categories.searchPlaceholder')}
+              aria-label={t('categories.searchPlaceholder')}
+              className={cn(inputClass, 'pl-11')}
+            />
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="p-6">
+        <CardContent className="p-5 md:p-6">
           {loading && !modalLoading && !deleteLoading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
-              <span className="ml-3 text-gray-600 dark:text-gray-400">{t('categories.loading')}</span>
-            </div>
+            <StateBlock icon={<Loader2 className="animate-spin" />} title={t('categories.loading')} />
           )}
 
           {error && !loading && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <AlertCircle className="h-12 w-12 text-red-500 dark:text-red-400 mb-3" />
-              <p className="text-red-600 dark:text-red-400 font-medium">{t('categories.errorLoading')}</p>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{error}</p>
-              <button
-                onClick={loadCategories}
-                className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
-              >
-                {t('common.tryAgain')}
-              </button>
-            </div>
+            <StateBlock
+              tone="error"
+              icon={<AlertCircle />}
+              title={t('categories.errorLoading')}
+              description={error}
+              action={<Button onClick={loadCategories}>{t('common.tryAgain')}</Button>}
+            />
           )}
 
           {!loading && !error && visibleCategories.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Inbox className="h-12 w-12 text-gray-400 dark:text-gray-500 mb-3" />
-              <p className="text-gray-600 dark:text-gray-400 font-medium">
-                {searchTerm ? t('categories.noCategoriesSearch') : t('categories.noCategories')}
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                {searchTerm ? t('categories.noSearchDescription') : t('categories.noCategoriesDescription')}
-              </p>
-              {!searchTerm && (
-                <button
-                  onClick={() => openCreateModal(null)}
-                  className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  {t('categories.newCategory')}
-                </button>
-              )}
-            </div>
+            <StateBlock
+              icon={<Inbox />}
+              title={searchTerm ? t('categories.noCategoriesSearch') : t('categories.noCategories')}
+              description={searchTerm ? t('categories.noSearchDescription') : t('categories.noCategoriesDescription')}
+              action={
+                !searchTerm ? (
+                  <Button onClick={() => openCreateModal(null)}>
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                    {t('categories.newCategory')}
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
 
           {!loading && !error && visibleCategories.length > 0 && (
-            <div className="space-y-2">
+            <ul className="space-y-2">
               {visibleCategories.map((category) => (
-                <div
+                <li
                   key={category.categoryId}
-                  style={{ marginLeft: `${category.depth * 1.5}rem` }}
-                  className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                  style={{ marginLeft: `${Math.min(category.depth, 4) * 1.25}rem` }}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:bg-accent-soft/60"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     {category.depth > 0 ? (
-                      <CornerDownRight className="h-5 w-5 flex-shrink-0 text-gray-300 dark:text-gray-600" />
+                      <CornerDownRight className="h-5 w-5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                     ) : (
-                      <FolderOpen className="h-5 w-5 flex-shrink-0 text-gray-400 dark:text-gray-500" />
+                      <FolderOpen className="h-5 w-5 flex-shrink-0 text-primary" aria-hidden="true" />
                     )}
                     <div className="min-w-0">
-                      <span className="block font-medium text-gray-900 dark:text-gray-100 truncate">
+                      <span className="block break-words text-base font-medium text-foreground">
                         {category.title}
                       </span>
-                      <span className="block text-xs text-gray-500 dark:text-gray-400">
+                      <span className="block text-xs text-muted-foreground">
                         {t('categories.articleCount', { count: category.articleCount })}
                         {category.children.length > 0 && (
                           <> · {t('categories.childCount', { count: category.children.length })}</>
                         )}
-                        <span className="ml-2 font-mono text-gray-400">/{category.slug}</span>
+                        <span className="ml-2 break-all font-mono">/{category.slug}</span>
                       </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
+                      type="button"
                       onClick={() => openCreateModal(category.categoryId)}
-                      className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
+                      className={rowIconButton}
                       title={t('categories.addChildTooltip')}
                       aria-label={t('categories.addChildTooltip')}
                     >
-                      <FolderPlus className="h-4 w-4" />
+                      <FolderPlus className="h-5 w-5" aria-hidden="true" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => openEditModal(category)}
-                      className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                      className={rowIconButton}
                       title={t('categories.editTooltip')}
                       aria-label={t('categories.editTooltip')}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-5 w-5" aria-hidden="true" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => setDeleteTarget(category)}
-                      className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                      className={rowDangerButton}
                       title={t('categories.deleteTooltip')}
                       aria-label={t('categories.deleteTooltip')}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </CardContent>
       </Card>
@@ -303,9 +302,9 @@ export function CategoryPage() {
           <ModalHeader>
             <ModalTitle>{editingCategory ? t('categories.editModal') : t('categories.createModal')}</ModalTitle>
           </ModalHeader>
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div>
-              <label htmlFor="category-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="category-name" className={labelClass}>
                 {t('categories.nameLabel')}
               </label>
               <input
@@ -316,18 +315,18 @@ export function CategoryPage() {
                 onKeyDown={handleKeyDown}
                 placeholder={t('categories.namePlaceholder')}
                 autoFocus
-                className={fieldClass}
+                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="category-parent" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="category-parent" className={labelClass}>
                 {t('categories.parentLabel')}
               </label>
               <select
                 id="category-parent"
                 value={modalParentId ?? ''}
                 onChange={(e) => setModalParentId(e.target.value ? Number(e.target.value) : null)}
-                className={fieldClass}
+                className={selectClass}
               >
                 <option value="">{t('categories.parentNone')}</option>
                 {flatTree
@@ -340,7 +339,7 @@ export function CategoryPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="category-order" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="category-order" className={labelClass}>
                 {t('categories.sortOrderLabel')}
               </label>
               <input
@@ -351,30 +350,30 @@ export function CategoryPage() {
                 onChange={(e) => setModalSortOrder(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={t('categories.sortOrderPlaceholder')}
-                className={cn(fieldClass, 'max-w-[8rem]')}
+                className={cn(inputClass, 'max-w-[10rem]')}
               />
             </div>
-            {modalError && <p className="text-sm text-red-600 dark:text-red-400">{modalError}</p>}
+            {modalError && (
+              <p className="flex items-center gap-1.5 text-xs font-medium text-destructive" role="alert">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {modalError}
+              </p>
+            )}
           </div>
           <ModalFooter>
             <ModalClose asChild>
-              <button
-                type="button"
-                disabled={modalLoading}
-                className="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
-              >
+              <Button type="button" variant="secondary" disabled={modalLoading}>
                 {t('common.cancel')}
-              </button>
+              </Button>
             </ModalClose>
-            <button
+            <Button
               type="button"
               onClick={handleModalSave}
-              disabled={modalLoading || !modalName.trim()}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              disabled={!modalName.trim()}
+              loading={modalLoading}
             >
-              {modalLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               {editingCategory ? t('common.update') : t('common.create')}
-            </button>
+            </Button>
           </ModalFooter>
         </ModalContent>
       </Modal>

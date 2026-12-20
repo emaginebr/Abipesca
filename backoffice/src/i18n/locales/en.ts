@@ -10,6 +10,12 @@ const en = {
     roles: 'Roles',
     login: 'Login',
     signUp: 'Sign Up',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    mainNavigation: 'Main navigation',
+  },
+  layout: {
+    skipToContent: 'Skip to content',
   },
   userMenu: {
     profile: 'Profile',
@@ -95,6 +101,8 @@ const en = {
     user: 'User',
     active: 'Active',
     inactive: 'Inactive',
+    brandTitle: 'ABIPESCA Panel',
+    brandSubtitle: "Manage the association's news, users and permissions in one place.",
   },
   login: {
     title: 'Welcome Back',
@@ -151,6 +159,7 @@ const en = {
     edit: 'Edit name',
     saving: 'Saving...',
     updatedSuccess: 'Profile updated successfully!',
+    pageDescription: 'Your sign-in details and account information',
   },
   changePassword: {
     title: 'Change Password',
@@ -218,9 +227,12 @@ const en = {
     updatedSuccess: 'User "{{name}}" updated successfully!',
     createdSuccess: 'User "{{name}}" created successfully!',
     errorSaving: 'Error: {{message}}',
+    pageDescription: "User details, access level and roles",
   },
   articles: {
     title: 'Articles',
+    pageDescription: "Create, review, schedule and publish the association's news",
+    editPageDescription: 'Fill in the content and set category, tags and publishing',
     newArticle: 'New Article',
     loading: 'Loading articles...',
     errorLoading: 'Error loading articles',
@@ -322,6 +334,7 @@ const en = {
   },
   categories: {
     title: 'Categories',
+    pageDescription: 'Organize news sections into levels',
     newCategory: 'New Category',
     searchPlaceholder: 'Search categories...',
     loading: 'Loading categories...',
@@ -358,6 +371,7 @@ const en = {
   },
   tags: {
     title: 'Tags',
+    pageDescription: 'Manage, rename and merge the tags used in articles',
     mergeTags: 'Merge Tags',
     newTag: 'New Tag',
     searchPlaceholder: 'Search tags...',

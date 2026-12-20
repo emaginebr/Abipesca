@@ -1,14 +1,50 @@
-import { forwardRef, useId, useState, type InputHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { cn } from '../../lib/utils';
+import { Button, type ButtonProps } from '../ui/Button';
 
 export const inputClass =
-  'w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-brand-navy placeholder:text-gray-400 ' +
-  'focus:outline-none focus:ring-2 focus:ring-brand-blue/40 focus:border-brand-blue transition-colors ' +
-  'disabled:bg-gray-100 disabled:text-gray-500 ' +
-  'dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800';
+  'w-full min-h-12 rounded-md border-[1.5px] border-input bg-card px-4 py-3 text-base text-foreground ' +
+  'placeholder:text-muted-foreground/80 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 ' +
+  'disabled:bg-muted disabled:text-muted-foreground transition-colors';
+
+/** Native `<select>` styling derived from `inputClass` (chevron drawn by the browser, extra right padding). */
+export const selectClass = cn(inputClass, 'pr-10 cursor-pointer');
+
+export const labelClass = 'block text-base font-medium text-foreground mb-2';
+
+export const hintClass = 'text-xs text-muted-foreground';
+
+export const checkboxClass = 'h-5 w-5 rounded border-input text-primary accent-primary focus:ring-primary/30';
+
+const errorInputClass = 'border-destructive focus:border-destructive focus:ring-destructive/15';
+
+interface FieldMessageProps {
+  id: string;
+  error?: string | null;
+  hint?: string;
+}
+
+function FieldMessage({ id, error, hint }: FieldMessageProps) {
+  if (error) {
+    return (
+      <p id={id} className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {error}
+      </p>
+    );
+  }
+  if (hint) {
+    return (
+      <p id={id} className={hintClass}>
+        {hint}
+      </p>
+    );
+  }
+  return null;
+}
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -22,14 +58,15 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(
   ({ label, error, hint, icon, id, className, ...props }, ref) => {
     const autoId = useId();
     const inputId = id ?? autoId;
+    const messageId = `${inputId}-message`;
     return (
-      <div className="space-y-1.5">
-        <label htmlFor={inputId} className="block text-sm font-medium text-brand-navy dark:text-slate-200">
+      <div className="space-y-2">
+        <label htmlFor={inputId} className="block text-base font-medium text-foreground">
           {label}
         </label>
         <div className="relative">
           {icon && (
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 dark:text-slate-500">
+            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground [&_svg]:h-5 [&_svg]:w-5">
               {icon}
             </span>
           )}
@@ -37,15 +74,12 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(
             ref={ref}
             id={inputId}
             aria-invalid={error ? true : undefined}
-            className={cn(inputClass, icon && 'pl-10', error && 'border-red-400 focus:ring-red-300 focus:border-red-500', className)}
+            aria-describedby={error || hint ? messageId : undefined}
+            className={cn(inputClass, icon && 'pl-11', error && errorInputClass, className)}
             {...props}
           />
         </div>
-        {error ? (
-          <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
-        ) : hint ? (
-          <p className="text-xs text-gray-500 dark:text-slate-400">{hint}</p>
-        ) : null}
+        <FieldMessage id={messageId} error={error} hint={hint} />
       </div>
     );
   }
@@ -59,14 +93,15 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type
     const [visible, setVisible] = useState(false);
     const autoId = useId();
     const inputId = id ?? autoId;
+    const messageId = `${inputId}-message`;
     return (
-      <div className="space-y-1.5">
-        <label htmlFor={inputId} className="block text-sm font-medium text-brand-navy dark:text-slate-200">
+      <div className="space-y-2">
+        <label htmlFor={inputId} className="block text-base font-medium text-foreground">
           {label}
         </label>
         <div className="relative">
           {icon && (
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 dark:text-slate-500">
+            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground [&_svg]:h-5 [&_svg]:w-5">
               {icon}
             </span>
           )}
@@ -75,78 +110,41 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type
             id={inputId}
             type={visible ? 'text' : 'password'}
             aria-invalid={error ? true : undefined}
-            className={cn(inputClass, 'pr-10', icon && 'pl-10', error && 'border-red-400 focus:ring-red-300 focus:border-red-500', className)}
+            aria-describedby={error || hint ? messageId : undefined}
+            className={cn(inputClass, 'pr-12', icon && 'pl-11', error && errorInputClass, className)}
             {...props}
           />
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? t('auth.hidePassword') : t('auth.showPassword')}
-            className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-brand-blue dark:text-slate-500"
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-primary"
             tabIndex={-1}
           >
-            {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
           </button>
         </div>
-        {error ? (
-          <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
-        ) : hint ? (
-          <p className="text-xs text-gray-500 dark:text-slate-400">{hint}</p>
-        ) : null}
+        <FieldMessage id={messageId} error={error} hint={hint} />
       </div>
     );
   }
 );
 PasswordField.displayName = 'PasswordField';
 
-interface SubmitButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  loading?: boolean;
-  loadingText?: string;
-  variant?: 'primary' | 'secondary' | 'danger';
-}
-
-const buttonVariants = {
-  primary: 'bg-brand-blue text-white hover:bg-blue-600 focus:ring-brand-blue',
-  secondary:
-    'bg-gray-100 text-gray-700 hover:bg-gray-200 focus:ring-gray-400 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700',
-  danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
+type ActionButtonProps = Omit<ButtonProps, 'variant'> & {
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
 };
 
-/** Button with loading spinner. */
-export function ActionButton({
-  loading = false,
-  loadingText,
-  variant = 'primary',
-  className,
-  children,
-  disabled,
-  type = 'button',
-  ...props
-}: SubmitButtonProps) {
-  return (
-    <button
-      type={type}
-      disabled={disabled || loading}
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors',
-        'focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-900',
-        'disabled:cursor-not-allowed disabled:opacity-60',
-        buttonVariants[variant],
-        className
-      )}
-      {...props}
-    >
-      {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-      {loading && loadingText ? loadingText : children}
-    </button>
-  );
+/** Button with loading spinner (kept for existing callers; delegates to `ui/Button`). */
+export function ActionButton({ variant = 'primary', ...props }: ActionButtonProps) {
+  return <Button variant={variant} {...props} />;
 }
 
 /** Full-height centered spinner. */
 export function PageSpinner() {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue"></div>
+    <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-live="polite">
+      <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-accent-soft border-t-primary"></div>
     </div>
   );
 }

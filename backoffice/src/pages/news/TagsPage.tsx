@@ -18,7 +18,7 @@ import {
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../lib/apiError';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import {
   Modal,
@@ -29,12 +29,23 @@ import {
   ModalDescription,
   ModalClose,
 } from '../../components/ui/Modal';
+import { Button, buttonVariants } from '../../components/ui/Button';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { PageHeader } from '../../components/PageHeader';
+import { hintClass, inputClass, labelClass } from '../../components/auth/FormControls';
 import { useNewsTags } from '../../hooks/useNewsTags';
 import type { TagInfo } from '../../types/news';
 
 const PAGE_SIZE = 20;
 const SEARCH_MIN = 2;
 const DEBOUNCE_MS = 400;
+
+const rowIconButton = buttonVariants({ variant: 'ghost', size: 'icon' });
+const rowDangerButton = buttonVariants({
+  variant: 'ghost',
+  size: 'icon',
+  className: 'text-destructive hover:bg-destructive/10 hover:text-destructive',
+});
 
 export function TagsPage() {
   const { t } = useTranslation(ADMIN_NAMESPACE);
@@ -203,172 +214,148 @@ export function TagsPage() {
     }
   };
 
-  const fieldClass =
-    'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
-  const secondaryBtn =
-    'rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors';
-
   const items = tags?.items ?? [];
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <Card>
-        <CardHeader className="p-6 pb-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <TagIcon className="h-8 w-8 text-blue-600 dark:text-blue-400" />
-              <CardTitle>{t('tags.title')}</CardTitle>
-            </div>
-            <button
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              {t('tags.newTag')}
-            </button>
-          </div>
+    <div className="mx-auto max-w-4xl">
+      <PageHeader
+        title={t('tags.title')}
+        description={t('tags.pageDescription')}
+        icon={<TagIcon />}
+        actions={
+          <Button onClick={openCreateModal}>
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            {t('tags.newTag')}
+          </Button>
+        }
+      />
 
-          <div className="mt-6">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t('tags.searchPlaceholder')}
-                maxLength={100}
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
-            {searchInput.trim().length > 0 && searchInput.trim().length < SEARCH_MIN && (
-              <p className="mt-1 text-xs text-gray-500">{t('tags.searchMinLength')}</p>
-            )}
+      <Card className="overflow-hidden">
+        <div className="border-b border-border p-5 md:p-6">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t('tags.searchPlaceholder')}
+              aria-label={t('tags.searchPlaceholder')}
+              maxLength={100}
+              className={cn(inputClass, 'pl-11')}
+            />
           </div>
-        </CardHeader>
+          {searchInput.trim().length > 0 && searchInput.trim().length < SEARCH_MIN && (
+            <p className={cn(hintClass, 'mt-1.5')}>{t('tags.searchMinLength')}</p>
+          )}
+        </div>
 
-        <CardContent className="p-6">
+        <CardContent className="p-5 md:p-6">
           {loading && !modalLoading && !deleteLoading && !mergeLoading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
-              <span className="ml-3 text-gray-600 dark:text-gray-400">{t('tags.loading')}</span>
-            </div>
+            <StateBlock icon={<Loader2 className="animate-spin" />} title={t('tags.loading')} />
           )}
 
           {error && !loading && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <AlertCircle className="h-12 w-12 text-red-500 dark:text-red-400 mb-3" />
-              <p className="text-red-600 dark:text-red-400 font-medium">{t('tags.errorLoading')}</p>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{error}</p>
-              <button
-                onClick={() => reload()}
-                className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
-              >
-                {t('common.tryAgain')}
-              </button>
-            </div>
+            <StateBlock
+              tone="error"
+              icon={<AlertCircle />}
+              title={t('tags.errorLoading')}
+              description={error}
+              action={<Button onClick={() => reload()}>{t('common.tryAgain')}</Button>}
+            />
           )}
 
           {!loading && !error && items.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Inbox className="h-12 w-12 text-gray-400 dark:text-gray-500 mb-3" />
-              <p className="text-gray-600 dark:text-gray-400 font-medium">
-                {searchTerm ? t('tags.noTagsSearch') : t('tags.noTags')}
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                {searchTerm ? t('tags.noSearchDescription') : t('tags.noTagsDescription')}
-              </p>
-              {!searchTerm && (
-                <button
-                  onClick={openCreateModal}
-                  className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  {t('tags.newTag')}
-                </button>
-              )}
-            </div>
+            <StateBlock
+              icon={<Inbox />}
+              title={searchTerm ? t('tags.noTagsSearch') : t('tags.noTags')}
+              description={searchTerm ? t('tags.noSearchDescription') : t('tags.noTagsDescription')}
+              action={
+                !searchTerm ? (
+                  <Button onClick={openCreateModal}>
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                    {t('tags.newTag')}
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
 
           {!loading && !error && tags && items.length > 0 && (
             <>
-              <div className="space-y-2">
+              <ul className="space-y-2">
                 {items.map((tag) => (
-                  <div
+                  <li
                     key={tag.tagId}
-                    className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:bg-accent-soft/60"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <TagIcon className="h-5 w-5 flex-shrink-0 text-gray-400 dark:text-gray-500" />
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <TagIcon className="h-5 w-5 flex-shrink-0 text-primary" aria-hidden="true" />
                       <div className="min-w-0">
-                        <span className="block font-medium text-gray-900 dark:text-gray-100 truncate">{tag.title}</span>
-                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                        <span className="block break-words text-base font-medium text-foreground">{tag.title}</span>
+                        <span className="block text-xs text-muted-foreground">
                           {t('tags.articleCount', { count: tag.articleCount })}
-                          <span className="ml-2 font-mono text-gray-400">#{tag.slug}</span>
+                          <span className="ml-2 break-all font-mono">#{tag.slug}</span>
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
+                        type="button"
                         onClick={() => openMergeModal(tag)}
-                        className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
+                        className={rowIconButton}
                         title={t('tags.mergeTooltip')}
                         aria-label={t('tags.mergeTooltip')}
                       >
-                        <GitMerge className="h-4 w-4" />
+                        <GitMerge className="h-5 w-5" aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => openEditModal(tag)}
-                        className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                        className={rowIconButton}
                         title={t('tags.editTooltip')}
                         aria-label={t('tags.editTooltip')}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Pencil className="h-5 w-5" aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => setDeleteTarget(tag)}
-                        className="inline-flex items-center rounded-md p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                        className={rowDangerButton}
                         title={t('tags.deleteTooltip')}
                         aria-label={t('tags.deleteTooltip')}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-5 w-5" aria-hidden="true" />
                       </button>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
               {tags.totalPages > 1 && (
-                <div className="mt-6 flex items-center justify-between border-t border-gray-200 dark:border-gray-700 pt-4">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="mt-6 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-muted-foreground">
                     {t('tags.pageOf', { page: tags.page, totalPages: tags.totalPages, totalCount: tags.total })}
                   </p>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
+                      variant="secondary"
                       onClick={() => setCurrentPage(currentPage - 1)}
                       disabled={!tags.hasPrevious}
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                        tags.hasPrevious
-                          ? 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                          : 'text-gray-400 dark:text-gray-600 cursor-not-allowed'
-                      )}
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                       {t('common.previous')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
                       onClick={() => setCurrentPage(currentPage + 1)}
                       disabled={!tags.hasNext}
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                        tags.hasNext
-                          ? 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                          : 'text-gray-400 dark:text-gray-600 cursor-not-allowed'
-                      )}
                     >
                       {t('common.next')}
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                    </Button>
                   </div>
                 </div>
               )}
@@ -384,7 +371,7 @@ export function TagsPage() {
             <ModalTitle>{editingTag ? t('tags.editModal') : t('tags.createModal')}</ModalTitle>
           </ModalHeader>
           <div>
-            <label htmlFor="tag-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="tag-name" className={labelClass}>
               {t('tags.nameLabel')}
             </label>
             <input
@@ -395,25 +382,29 @@ export function TagsPage() {
               onKeyDown={handleKeyDown}
               placeholder={t('tags.namePlaceholder')}
               autoFocus
-              className={fieldClass}
+              className={inputClass}
             />
-            {modalError && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{modalError}</p>}
+            {modalError && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-destructive" role="alert">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {modalError}
+              </p>
+            )}
           </div>
           <ModalFooter>
             <ModalClose asChild>
-              <button type="button" disabled={modalLoading} className={secondaryBtn}>
+              <Button type="button" variant="secondary" disabled={modalLoading}>
                 {t('common.cancel')}
-              </button>
+              </Button>
             </ModalClose>
-            <button
+            <Button
               type="button"
               onClick={handleModalSave}
-              disabled={modalLoading || !modalName.trim()}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              disabled={!modalName.trim()}
+              loading={modalLoading}
             >
-              {modalLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               {editingTag ? t('common.update') : t('common.create')}
-            </button>
+            </Button>
           </ModalFooter>
         </ModalContent>
       </Modal>
@@ -426,29 +417,32 @@ export function TagsPage() {
             <ModalDescription>{t('tags.mergeDescription')}</ModalDescription>
           </ModalHeader>
           <div className="space-y-3">
-            <label htmlFor="merge-target" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="merge-target" className={cn(labelClass, 'mb-0')}>
               {t('tags.mergeTargetLabel')}
             </label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Search
+                className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
               <input
                 id="merge-target"
                 type="text"
                 value={mergeQuery}
                 onChange={(e) => setMergeQuery(e.target.value)}
                 placeholder={t('tags.mergeTargetSearch')}
-                className={cn(fieldClass, 'pl-10')}
+                className={cn(inputClass, 'pl-11')}
               />
             </div>
-            <div className="max-h-60 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="max-h-60 overflow-y-auto rounded-lg border border-border">
               {mergeSearching ? (
                 <div className="flex items-center justify-center py-6">
-                  <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
                 </div>
               ) : mergeOptions.length === 0 ? (
-                <p className="py-6 text-center text-sm text-gray-500">{t('tags.mergeNoResults')}</p>
+                <p className="py-6 text-center text-base text-muted-foreground">{t('tags.mergeNoResults')}</p>
               ) : (
-                <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+                <ul className="divide-y divide-border">
                   {mergeOptions.map((tag) => {
                     const selected = mergeTarget?.tagId === tag.tagId;
                     return (
@@ -458,17 +452,23 @@ export function TagsPage() {
                           onClick={() => setMergeTarget(tag)}
                           aria-pressed={selected}
                           className={cn(
-                            'flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors',
+                            'flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-base transition-colors',
                             selected
-                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                              : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700/50'
+                              ? 'bg-accent-soft font-medium text-primary'
+                              : 'text-foreground hover:bg-muted'
                           )}
                         >
-                          <span className="flex items-center gap-2">
-                            {selected ? <Check className="h-4 w-4" /> : <TagIcon className="h-4 w-4 text-gray-400" />}
-                            {tag.title}
+                          <span className="flex min-w-0 items-center gap-2">
+                            {selected ? (
+                              <Check className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <TagIcon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            )}
+                            <span className="break-words">{tag.title}</span>
                           </span>
-                          <span className="text-xs text-gray-400">{t('tags.mergeArticles', { count: tag.articleCount })}</span>
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            {t('tags.mergeArticles', { count: tag.articleCount })}
+                          </span>
                         </button>
                       </li>
                     );
@@ -479,19 +479,14 @@ export function TagsPage() {
           </div>
           <ModalFooter>
             <ModalClose asChild>
-              <button type="button" disabled={mergeLoading} className={secondaryBtn}>
+              <Button type="button" variant="secondary" disabled={mergeLoading}>
                 {t('common.cancel')}
-              </button>
+              </Button>
             </ModalClose>
-            <button
-              type="button"
-              onClick={handleMerge}
-              disabled={mergeLoading || !mergeTarget}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-            >
-              {mergeLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GitMerge className="h-4 w-4" />}
+            <Button type="button" onClick={handleMerge} disabled={!mergeTarget} loading={mergeLoading}>
+              {!mergeLoading && <GitMerge className="h-5 w-5" aria-hidden="true" />}
               {t('tags.mergeTags')}
-            </button>
+            </Button>
           </ModalFooter>
         </ModalContent>
       </Modal>

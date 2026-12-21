@@ -59,10 +59,16 @@ docker-compose down                      # Stop all services
 ## Architecture
 
 ```
-abipesca-backoffice (nginx :80)
-├── /backoffice  → React SPA admin panel from backoffice/ (/admin → 301 /backoffice)
-├── /app         → proxied to abipesca-app (ABIPESCA Conecta PWA for members, from app/)
-└── /api/abipesca/ → abipesca-api:8080 (own backend - auth, users, roles, news)
+abipesca-backoffice (nginx, local :80 = BACKOFFICE_PORT)
+├── /backoffice  → React SPA admin panel from backoffice/ (/admin → 301 /backoffice, / → /backoffice/)
+└── /api/abipesca/ → abipesca-api:8080
+
+abipesca-app (nginx, local :8081 = APP_PORT)
+├── /app         → ABIPESCA Conecta PWA for members, from app/ (/ → /app/)
+└── /api/abipesca/ → abipesca-api:8080
+
+The two front-ends are independent: neither serves, proxies or depends on the other.
+In production the ingress routes /backoffice, /admin, /app and /api/abipesca to each service.
 
 The API uses:
 ├── postgres:5432 (single database: abipesca)
@@ -121,11 +127,15 @@ The API uses:
 ### Docker Build Chain
 
 Each front-end has its own image (Dockerfile + nginx.conf in its folder, build context = the folder):
-- `app/Dockerfile` → container `abipesca-app`: builds the PWA and serves it under `/app/` (no published
-  port; build arg `VITE_APP_VERSION` from `APP_VERSION` in `.env`)
-- `backoffice/Dockerfile` → container `abipesca-backoffice`: builds the panel and serves `/backoffice/`;
-  it is also the local entry point on `:80` (proxies `/api/abipesca/` → `abipesca-api` and `/app` →
-  `abipesca-app`, redirects `/admin` and `/`)
+- `app/Dockerfile` → container `abipesca-app`: builds the PWA and serves it under `/app/` on its own port
+  (`APP_PORT`, default 8081); proxies `/api/abipesca/` → `abipesca-api`; build arg `VITE_APP_VERSION`
+  from `APP_VERSION` in `.env`
+- `backoffice/Dockerfile` → container `abipesca-backoffice`: builds the panel and serves `/backoffice/` on
+  its own port (`BACKOFFICE_PORT`, default 80); proxies `/api/abipesca/` → `abipesca-api`, redirects
+  `/admin` and `/`; does **not** serve `/app`
+- Each front-end can be built, started and stopped without the other (`depends_on` only the API).
+  Locally the different ports mean separate localStorage, so the login is not shared between
+  backoffice and app (in production both share the same domain and the `abipesca_token` key)
 
 ## Key Conventions
 

@@ -104,6 +104,11 @@ The API uses:
   `NewsEditor` (role `editor` or admin), public routes `/news`, `/news/{slug}`; HTML sanitized server-side;
   scheduled articles published by a background job (`News__SchedulerIntervalSeconds`). Replaced NNews (removed);
   the legacy NNews tables are left untouched in the database
+- AI module (Qwen via OpenAI-compatible API, config `Ai__*`; disabled when `Ai__ApiKey` is empty): routes `/ai/status`,
+  `POST /ai/articles` (creates a Draft through `IArticleService`, optional generated cover), `POST /ai/images`
+  (stored via `INewsImageService`, needs S3) and `POST /ai/articles/{id}/review` (sanitized proposal, never saved);
+  policy `NewsEditor`, per-user daily quota (`Ai__DailyTextLimit`/`Ai__DailyImageLimit`) logged in `ai_generations`;
+  429 quota, 502 provider failure, 503 disabled. Backoffice only (app Conecta and mobile untouched)
 - **Never** reference NAuth, zTools, NNews or Bazzuca from `backend/`, `backoffice/`, `app/` or `mobile/`
 
 ### Database

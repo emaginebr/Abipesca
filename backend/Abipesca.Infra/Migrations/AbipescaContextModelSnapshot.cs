@@ -22,6 +22,54 @@ namespace Abipesca.Infra.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Abipesca.Domain.Ai.AiGeneration", b =>
+                {
+                    b.Property<long>("AiGenerationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("ai_generation_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("AiGenerationId"));
+
+                    b.Property<long?>("ArticleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("article_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("ImageKey")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("image_key");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<bool>("Success")
+                        .HasColumnType("boolean")
+                        .HasColumnName("success");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("AiGenerationId")
+                        .HasName("ai_generations_pkey");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_ai_generations_user_id_created_at");
+
+                    b.ToTable("ai_generations", (string)null);
+                });
+
             modelBuilder.Entity("Abipesca.Domain.Models.PasswordReset", b =>
                 {
                     b.Property<long>("PasswordResetId")
@@ -375,6 +423,16 @@ namespace Abipesca.Infra.Migrations
                         .HasDatabaseName("ix_news_tags_slug");
 
                     b.ToTable("news_tags", (string)null);
+                });
+
+            modelBuilder.Entity("Abipesca.Domain.Ai.AiGeneration", b =>
+                {
+                    b.HasOne("Abipesca.Domain.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_generation_user");
                 });
 
             modelBuilder.Entity("Abipesca.Domain.Models.PasswordReset", b =>

@@ -73,15 +73,15 @@ export function RegisterPage() {
       title={t('register.title')}
       description={t('register.description')}
       footer={
-        <div className="text-sm text-gray-600 dark:text-slate-400">
+        <div className="text-base text-muted-foreground">
           {t('register.alreadyHaveAccount')}{' '}
-          <Link to={ROUTES.LOGIN} className="text-brand-blue hover:underline font-medium">
+          <Link to={ROUTES.LOGIN} className="font-medium text-primary underline-offset-4 hover:underline">
             {t('register.signIn')}
           </Link>
         </div>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <TextField
           label={t('auth.name')}
           autoComplete="name"
@@ -119,7 +119,7 @@ export function RegisterPage() {
           onChange={(e) => setConfirm(e.target.value)}
           error={errors.confirm}
         />
-        <ActionButton type="submit" className="w-full" loading={submitting} loadingText={t('register.submitting')}>
+        <ActionButton type="submit" size="lg" className="w-full" loading={submitting} loadingText={t('register.submitting')}>
           {t('register.submit')}
         </ActionButton>
       </form>

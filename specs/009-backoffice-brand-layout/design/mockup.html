@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — Backoffice ABIPESCA · Maré Institucional</title>
+<!--
+  Mockup estático da direção "Maré Institucional" (specs/009-backoffice-brand-layout/design/design-spec.md).
+  Autocontido: sem CDN. Usa Inter/Poppins se instaladas localmente; no app elas vêm de @fontsource.
+  Use o botão "Tema" para alternar claro/escuro (classe .dark no <html>, como no Tailwind darkMode:'class').
+-->
+<style>
+  :root {
+    --background: 150 12% 97%;
+    --foreground: 213 56% 20%;
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --primary: 173 100% 24%;
+    --primary-hover: 173 100% 20%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 57% 25%;
+    --muted: 165 13% 94%;
+    --muted-foreground: 213 20% 36%;
+    --accent: 45 100% 53%;
+    --accent-foreground: 213 56% 20%;
+    --accent-soft: 169 51% 92%;
+    --destructive: 4 76% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 25% 89%;
+    --input: 213 17% 59%;
+    --ring: 173 100% 24%;
+    --radius: 12px;
+    --navy: #1C3C65;
+    --teal-logo: #00A996;
+    --gold: #FFC20E;
+    --shadow-1: 0 1px 2px rgba(22,48,79,.05), 0 1px 3px rgba(22,48,79,.07);
+    --shadow-2: 0 4px 12px rgba(22,48,79,.07), 0 2px 4px rgba(22,48,79,.04);
+    --shadow-3: 0 16px 36px rgba(22,48,79,.14), 0 4px 10px rgba(22,48,79,.06);
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Poppins', 'Inter', system-ui, sans-serif;
+  }
+  .dark {
+    --background: 214 61% 11%;
+    --foreground: 212 43% 93%;
+    --card: 214 56% 15%;
+    --popover: 215 56% 21%;
+    --primary: 171 62% 47%;
+    --primary-hover: 169 64% 62%;
+    --primary-foreground: 214 61% 11%;
+    --secondary: 217 43% 25%;
+    --muted: 215 56% 21%;
+    --muted-foreground: 212 26% 70%;
+    --accent-foreground: 214 61% 11%;
+    --accent-soft: 172 61% 13%;
+    --destructive: 0 100% 77%;
+    --destructive-foreground: 214 61% 11%;
+    --border: 217 43% 25%;
+    --input: 215 23% 48%;
+    --ring: 171 62% 47%;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: var(--font-sans); font-size: 1rem; line-height: 1.625;
+    background: hsl(var(--background)); color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; margin: 0; color: hsl(var(--foreground)); }
+  p { margin: 0; }
+  a { color: hsl(var(--primary)); text-underline-offset: 4px; }
+  :focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 4px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Mockup chrome ---------- */
+  .mock-label {
+    max-width: 1280px; margin: 40px auto 12px; padding: 0 16px;
+    font-size: .875rem; font-weight: 600; color: hsl(var(--muted-foreground)); letter-spacing: .02em;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .frame { max-width: 1280px; margin: 0 auto; border: 1px solid hsl(var(--border)); border-radius: 16px; overflow: hidden; background: hsl(var(--background)); box-shadow: var(--shadow-2); }
+  @media (max-width: 1312px) { .frame { margin: 0 16px; } }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 10px 20px; border-radius: 8px; border: 0;
+    font: 600 1rem/1.5 var(--font-sans); cursor: pointer; text-decoration: none;
+    transition: background-color .15s, color .15s, border-color .15s;
+  }
+  .btn svg { width: 20px; height: 20px; }
+  .btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: var(--shadow-1); }
+  .btn-primary:hover { background: hsl(var(--primary-hover)); }
+  .btn-secondary { background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1.5px solid hsl(var(--input)); }
+  .btn-secondary:hover { background: hsl(var(--muted)); }
+  .btn-danger { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+  .btn-ghost { background: transparent; color: hsl(var(--foreground) / .8); }
+  .btn-ghost:hover { background: hsl(var(--accent-soft)); color: hsl(var(--primary)); }
+  .btn-icon { width: 44px; height: 44px; padding: 0; }
+  .btn-icon.danger { color: hsl(var(--destructive)); }
+  .btn-icon.danger:hover { background: hsl(var(--destructive) / .1); color: hsl(var(--destructive)); }
+  .btn-block { width: 100%; min-height: 48px; }
+
+  /* ---------- Inputs ---------- */
+  .field { display: grid; gap: 8px; }
+  .label { font-weight: 500; font-size: 1rem; }
+  .control { position: relative; }
+  .control svg.lead { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: hsl(var(--muted-foreground)); pointer-events: none; }
+  .input {
+    width: 100%; min-height: 48px; padding: 12px 16px; border-radius: 8px;
+    border: 1.5px solid hsl(var(--input)); background: hsl(var(--card)); color: hsl(var(--foreground));
+    font: 400 1rem/1.5 var(--font-sans); transition: border-color .15s, box-shadow .15s;
+  }
+  .input::placeholder { color: hsl(var(--muted-foreground) / .85); }
+  .input:focus { outline: none; border-color: hsl(var(--primary)); box-shadow: 0 0 0 4px hsl(var(--primary) / .15); }
+  .input.has-icon { padding-left: 46px; }
+  select.input { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .hint { font-size: .875rem; line-height: 1.25rem; color: hsl(var(--muted-foreground)); }
+
+  /* ---------- Login ---------- */
+  .login { display: grid; grid-template-columns: 1fr; min-height: 640px; }
+  @media (min-width: 1024px) { .login { grid-template-columns: 45% 1fr; } }
+  .login-brand { display: none; position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: 56px 48px; }
+  @media (min-width: 1024px) { .login-brand { display: flex; flex-direction: column; justify-content: center; } }
+  .login-brand h2 { color: #fff; font-size: 2.25rem; line-height: 2.75rem; font-weight: 700; max-width: 22rem; }
+  .login-brand p { margin-top: 16px; font-size: 1.125rem; line-height: 1.75rem; color: rgba(255,255,255,.88); max-width: 24rem; }
+  .rule-gold { width: 64px; height: 4px; border-radius: 999px; background: var(--gold); margin-bottom: 24px; }
+  .login-brand .shapes { position: absolute; right: -60px; bottom: -40px; width: 420px; pointer-events: none; }
+  .login-main { position: relative; display: flex; align-items: center; justify-content: center; padding: 40px 16px; overflow: hidden; }
+  .login-main .shapes-sm { position: absolute; top: 12px; right: -24px; width: 150px; pointer-events: none; }
+  @media (min-width: 1024px) { .login-main .shapes-sm { display: none; } }
+  .auth-card { position: relative; width: 100%; max-width: 28rem; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 16px; box-shadow: var(--shadow-2); padding: 24px; }
+  @media (min-width: 640px) { .auth-card { padding: 32px; } }
+  .logo-wrap { display: flex; justify-content: center; margin-bottom: 24px; }
+  .auth-card h1 { text-align: center; font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+  .auth-card .desc { text-align: center; margin-top: 6px; color: hsl(var(--muted-foreground)); }
+  .stack-5 > * + * { margin-top: 20px; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .link { font-weight: 500; text-decoration: none; }
+  .link:hover { text-decoration: underline; }
+  .auth-foot { margin-top: 24px; padding-top: 20px; border-top: 1px solid hsl(var(--border)); text-align: center; color: hsl(var(--muted-foreground)); }
+
+  /* ---------- Navbar ---------- */
+  .brand-rule { height: 4px; background: linear-gradient(90deg, var(--teal-logo) 0 70%, var(--gold) 70% 100%); }
+  .nav { position: sticky; top: 0; z-index: 40; background: hsl(var(--card) / .96); backdrop-filter: blur(8px); border-bottom: 1px solid hsl(var(--border)); }
+  .nav-in { max-width: 1280px; margin: 0 auto; padding: 0 16px; height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  @media (min-width: 640px) { .nav-in { padding: 0 24px; } }
+  .nav-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .nav-logo { display: flex; align-items: center; padding-right: 20px; margin-right: 4px; border-right: 1px solid hsl(var(--border)); }
+  .nav-links { display: none; align-items: center; gap: 4px; }
+  @media (min-width: 1024px) { .nav-links { display: flex; } }
+  .nav-link { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; color: hsl(var(--foreground) / .8); text-decoration: none; font-weight: 500; font-size: 1rem; background: none; border: 0; cursor: pointer; font-family: inherit; }
+  .nav-link svg { width: 20px; height: 20px; }
+  .nav-link svg.chev { width: 16px; height: 16px; }
+  .nav-link:hover { color: hsl(var(--primary)); background: hsl(var(--accent-soft)); }
+  .nav-link[aria-current="page"] { color: hsl(var(--primary)); }
+  .nav-link[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -14px; height: 3px; border-radius: 999px; background: hsl(var(--accent)); }
+  .dropdown { position: absolute; top: calc(100% + 8px); left: 0; width: 240px; padding: 6px; background: hsl(var(--popover)); border: 1px solid hsl(var(--border)); border-radius: 12px; box-shadow: var(--shadow-2); }
+  .dropdown a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: hsl(var(--foreground)); text-decoration: none; }
+  .dropdown a svg { width: 20px; height: 20px; color: hsl(var(--muted-foreground)); }
+  .dropdown a:hover, .dropdown a.active { background: hsl(var(--accent-soft)); color: hsl(var(--primary)); }
+  .dropdown a.active svg, .dropdown a:hover svg { color: hsl(var(--primary)); }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+  .avatar { width: 40px; height: 40px; border-radius: 999px; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 600; box-shadow: 0 0 0 2px hsl(var(--card)), 0 0 0 4px var(--gold); }
+  .user { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 8px; }
+  .user-name { display: none; font-weight: 500; }
+  @media (min-width: 768px) { .user-name { display: block; } }
+  .burger { display: inline-flex; }
+  @media (min-width: 1024px) { .burger { display: none; } }
+
+  /* ---------- Page ---------- */
+  .main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 48px; }
+  @media (min-width: 640px) { .main { padding: 40px 24px 56px; } }
+  .page { max-width: 72rem; margin: 0 auto; }
+  .page-header { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid hsl(var(--border)); }
+  @media (min-width: 640px) { .page-header { flex-direction: row; align-items: flex-end; justify-content: space-between; } }
+  .ph-left { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
+  .ph-icon { display: none; width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; background: hsl(var(--accent-soft)); color: hsl(var(--primary)); place-items: center; }
+  .ph-icon svg { width: 24px; height: 24px; }
+  @media (min-width: 640px) { .ph-icon { display: grid; } }
+  .page-header h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+  @media (min-width: 768px) { .page-header h1 { font-size: 1.875rem; line-height: 2.375rem; } }
+  .page-header p { margin-top: 4px; color: hsl(var(--muted-foreground)); max-width: 42rem; }
+  @media (min-width: 768px) { .page-header p { font-size: 1.125rem; line-height: 1.75rem; } }
+
+  .card { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 16px; box-shadow: var(--shadow-1); }
+  .filters { display: grid; gap: 12px; padding: 20px; }
+  @media (min-width: 768px) { .filters { grid-template-columns: 1fr 14rem 14rem auto; align-items: center; padding: 24px; } }
+
+  .table-wrap { overflow-x: auto; border-top: 1px solid hsl(var(--border)); }
+  table { width: 100%; border-collapse: collapse; font-size: .9375rem; line-height: 1.375rem; }
+  thead { background: hsl(var(--muted)); }
+  th { text-align: left; padding: 12px 16px; font-weight: 600; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; text-align: right; }
+  td { padding: 14px 16px; border-top: 1px solid hsl(var(--border)); vertical-align: middle; }
+  tbody tr:hover { background: hsl(var(--accent-soft) / .6); }
+  .t-title { font-weight: 500; font-size: 1rem; line-height: 1.5rem; color: hsl(var(--foreground)); min-width: 16rem; overflow-wrap: anywhere; }
+  .t-sub { font-size: .875rem; line-height: 1.25rem; color: hsl(var(--muted-foreground)); margin-top: 2px; }
+  .col-opt { display: none; }
+  @media (min-width: 768px) { .col-opt { display: table-cell; } }
+  .actions { display: inline-flex; gap: 2px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: .875rem; line-height: 1.25rem; font-weight: 600; white-space: nowrap; }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--dot); }
+  .b-draft     { color: #3D4A5C; background: #EEF1F4; --dot: #7C8CA1; }
+  .b-review    { color: #7A5300; background: #FFF4CC; --dot: #FFC20E; }
+  .b-scheduled { color: #1D4F91; background: #E3EEFB; --dot: #1C3C65; }
+  .b-published { color: #00695C; background: #E0F5F1; --dot: #00A996; }
+  .b-archived  { color: #5B4B8A; background: #EFEBF8; --dot: #8B7BC0; }
+  .dark .b-draft     { color: #C9D3DE; background: #1E2E44; }
+  .dark .b-review    { color: #FFD866; background: #3A2F0A; }
+  .dark .b-scheduled { color: #9CC3F5; background: #14304F; --dot: #9CC3F5; }
+  .dark .b-published { color: #5FDCC6; background: #0D3530; }
+  .dark .b-archived  { color: #C7B8F0; background: #2A2248; }
+
+  .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 20px; border-top: 1px solid hsl(var(--border)); }
+  .pager .info { font-size: .9375rem; color: hsl(var(--muted-foreground)); }
+  .pager .pages { display: flex; gap: 6px; }
+  .pager .current { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
+
+  /* ---------- Modal preview ---------- */
+  .modal-stage { position: relative; padding: 48px 16px; background: rgba(22,48,79,.55); display: grid; place-items: center; }
+  .modal { width: 100%; max-width: 32rem; background: hsl(var(--popover)); border: 1px solid hsl(var(--border)); border-radius: 16px; box-shadow: var(--shadow-3); padding: 24px; }
+  @media (min-width: 768px) { .modal { padding: 28px; } }
+  .modal-head { display: flex; gap: 16px; align-items: flex-start; }
+  .danger-ic { width: 48px; height: 48px; flex-shrink: 0; border-radius: 999px; display: grid; place-items: center; background: hsl(var(--destructive) / .1); color: hsl(var(--destructive)); }
+  .danger-ic svg { width: 24px; height: 24px; }
+  .modal h2 { font-size: 1.25rem; line-height: 1.875rem; font-weight: 600; }
+  .modal p { color: hsl(var(--muted-foreground)); margin-top: 4px; }
+  .modal-foot { display: flex; flex-direction: column-reverse; gap: 12px; margin-top: 24px; }
+  @media (min-width: 640px) { .modal-foot { flex-direction: row; justify-content: flex-end; } }
+
+  .theme-toggle { font: 600 .875rem var(--font-sans); }
+</style>
+</head>
+<body>
+
+<!-- Inline SVG symbols (lucide-like icons + brand shapes) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-dash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="brand-shapes" viewBox="0 0 240 160">
+      <path d="M8 70 C 40 18, 150 4, 232 22 C 200 60, 120 82, 8 70 Z" fill="#00A996"/>
+      <path d="M40 104 C 110 80, 190 76, 232 64 C 214 120, 130 150, 40 104 Z" fill="#FFC20E"/>
+    </symbol>
+    <!-- Logo recriada só para o mockup (no app usar /backoffice/abipesca-logo.png) -->
+    <symbol id="logo" viewBox="0 0 240 150">
+      <path d="M30 62 C 60 22, 160 10, 220 28 C 190 58, 120 74, 30 62 Z" fill="#00A996"/>
+      <path d="M58 92 C 120 72, 180 70, 220 60 C 204 104, 128 122, 58 92 Z" fill="#FFC20E"/>
+      <text x="120" y="142" text-anchor="middle" font-family="Poppins, Inter, system-ui, sans-serif" font-weight="700" font-size="34" fill="#1C3C65" letter-spacing="1">ABIPESCA</text>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="mock-label">
+  <span>1 · LOGIN (split ≥1024px; abaixo disso só o card)</span>
+  <button class="btn btn-secondary theme-toggle" type="button" onclick="document.documentElement.classList.toggle('dark')">Tema claro/escuro</button>
+</div>
+<section class="frame" aria-label="Mockup da tela de login">
+  <div class="login">
+    <aside class="login-brand">
+      <div class="rule-gold" aria-hidden="true"></div>
+      <h2>Painel administrativo ABIPESCA</h2>
+      <p>Gerencie notícias, usuários e permissões da associação em um só lugar.</p>
+      <svg class="shapes" aria-hidden="true" focusable="false"><use href="#brand-shapes"/></svg>
+    </aside>
+    <div class="login-main">
+      <svg class="shapes-sm" aria-hidden="true" focusable="false"><use href="#brand-shapes"/></svg>
+      <form class="auth-card" onsubmit="return false">
+        <div class="logo-wrap"><svg width="132" height="82" role="img" aria-label="Abipesca"><use href="#logo"/></svg></div>
+        <h1>Entrar</h1>
+        <p class="desc">Acesse com seu e-mail e senha.</p>
+        <div class="stack-5" style="margin-top:28px">
+          <div class="field">
+            <label class="label" for="em">E-mail</label>
+            <div class="control">
+              <svg class="lead" aria-hidden="true"><use href="#i-mail"/></svg>
+              <input id="em" class="input has-icon" type="email" placeholder="voce@abipesca.com.br">
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="pw">Senha</label>
+            <div class="control">
+              <svg class="lead" aria-hidden="true"><use href="#i-lock"/></svg>
+              <input id="pw" class="input has-icon" type="password" value="senhasecreta">
+            </div>
+            <span class="hint">Mínimo de 8 caracteres.</span>
+          </div>
+          <div class="row-between">
+            <span></span>
+            <a class="link" href="#">Esqueci minha senha</a>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+        </div>
+        <div class="auth-foot">Ainda não tem conta? <a class="link" href="#">Criar conta</a></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="mock-label"><span>2 · PAINEL — NAVBAR + LISTA DE NOTÍCIAS (dropdown "Notícias" aberto para ilustrar)</span></div>
+<section class="frame" aria-label="Mockup da lista de notícias">
+  <div class="brand-rule" aria-hidden="true"></div>
+  <nav class="nav" aria-label="Principal">
+    <div class="nav-in">
+      <div class="nav-left">
+        <button class="btn btn-ghost btn-icon burger" aria-label="Abrir menu" aria-expanded="false"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <a class="nav-logo" href="#" aria-label="Início"><svg width="72" height="45" role="img" aria-label="Abipesca"><use href="#logo"/></svg></a>
+        <div class="nav-links">
+          <a class="nav-link" href="#"><svg aria-hidden="true"><use href="#i-dash"/></svg>Painel</a>
+          <div style="position:relative">
+            <button class="nav-link" aria-current="page" aria-expanded="true" aria-haspopup="menu"><svg aria-hidden="true"><use href="#i-news"/></svg>Notícias<svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            <div class="dropdown" role="menu" style="display:none" id="dd">
+              <a class="active" href="#" role="menuitem"><svg aria-hidden="true"><use href="#i-file"/></svg>Artigos</a>
+              <a href="#" role="menuitem"><svg aria-hidden="true"><use href="#i-folder"/></svg>Categorias</a>
+              <a href="#" role="menuitem"><svg aria-hidden="true"><use href="#i-tag"/></svg>Tags</a>
+            </div>
+          </div>
+          <button class="nav-link" aria-expanded="false" aria-haspopup="menu"><svg aria-hidden="true"><use href="#i-users"/></svg>Usuários<svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+      </div>
+      <div class="nav-right">
+        <button class="btn btn-ghost" style="padding:0 12px" aria-label="Idioma: Português"><svg aria-hidden="true"><use href="#i-globe"/></svg><span aria-hidden="true">🇧🇷</span></button>
+        <div class="user"><div class="avatar" aria-hidden="true">RL</div><span class="user-name">Rodrigo</span></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main" id="conteudo">
+    <div class="page">
+      <header class="page-header">
+        <div class="ph-left">
+          <span class="ph-icon" aria-hidden="true"><svg><use href="#i-file"/></svg></span>
+          <div>
+            <h1>Artigos</h1>
+            <p>Crie, revise, agende e publique as notícias exibidas no app Conecta.</p>
+          </div>
+        </div>
+        <div><a class="btn btn-primary" href="#"><svg aria-hidden="true"><use href="#i-plus"/></svg>Novo artigo</a></div>
+      </header>
+
+      <div class="card">
+        <div class="filters">
+          <div class="control">
+            <svg class="lead" aria-hidden="true"><use href="#i-search"/></svg>
+            <label class="sr-only" for="q">Buscar</label>
+            <input id="q" class="input has-icon" placeholder="Buscar por título…">
+          </div>
+          <label class="sr-only" for="st">Status</label>
+          <select id="st" class="input"><option>Todos os status</option></select>
+          <label class="sr-only" for="ct">Categoria</label>
+          <select id="ct" class="input"><option>Todas as categorias</option></select>
+          <button class="btn btn-ghost" type="button">Limpar</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Título</th><th scope="col">Status</th><th scope="col" class="col-opt">Categoria</th><th scope="col" class="col-opt">Atualizado</th><th scope="col"><span class="sr-only">Ações</span></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="t-title">Produção de tilápia cresce 7,4% e Brasil consolida posição entre os maiores produtores mundiais</div><div class="t-sub">/producao-de-tilapia-cresce</div></td>
+                <td><span class="badge b-published">Publicada</span></td>
+                <td class="col-opt">Mercado</td><td class="col-opt">18/12/2026</td>
+                <td><span class="actions"><button class="btn btn-ghost btn-icon" aria-label="Editar" title="Editar"><svg aria-hidden="true"><use href="#i-edit"/></svg></button><button class="btn btn-ghost btn-icon danger" aria-label="Excluir" title="Excluir"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></span></td>
+              </tr>
+              <tr>
+                <td><div class="t-title">Seminário ABIPESCA 2027: inscrições abertas</div><div class="t-sub">/seminario-abipesca-2027</div></td>
+                <td><span class="badge b-scheduled">Agendada</span></td>
+                <td class="col-opt">Eventos</td><td class="col-opt">17/12/2026</td>
+                <td><span class="actions"><button class="btn btn-ghost btn-icon" aria-label="Editar" title="Editar"><svg aria-hidden="true"><use href="#i-edit"/></svg></button><button class="btn btn-ghost btn-icon danger" aria-label="Excluir" title="Excluir"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></span></td>
+              </tr>
+              <tr>
+                <td><div class="t-title">Nova instrução normativa sobre rastreabilidade do pescado</div><div class="t-sub">/instrucao-normativa-rastreabilidade</div></td>
+                <td><span class="badge b-review">Em revisão</span></td>
+                <td class="col-opt">Regulação</td><td class="col-opt">16/12/2026</td>
+                <td><span class="actions"><button class="btn btn-ghost btn-icon" aria-label="Publicar" title="Publicar"><svg aria-hidden="true"><use href="#i-send"/></svg></button><button class="btn btn-ghost btn-icon" aria-label="Editar" title="Editar"><svg aria-hidden="true"><use href="#i-edit"/></svg></button><button class="btn btn-ghost btn-icon danger" aria-label="Excluir" title="Excluir"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></span></td>
+              </tr>
+              <tr>
+                <td><div class="t-title">Exportações de pescado: balanço do terceiro trimestre</div><div class="t-sub">/exportacoes-balanco-3t</div></td>
+                <td><span class="badge b-draft">Rascunho</span></td>
+                <td class="col-opt">Mercado</td><td class="col-opt">12/12/2026</td>
+                <td><span class="actions"><button class="btn btn-ghost btn-icon" aria-label="Editar" title="Editar"><svg aria-hidden="true"><use href="#i-edit"/></svg></button><button class="btn btn-ghost btn-icon danger" aria-label="Excluir" title="Excluir"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></span></td>
+              </tr>
+              <tr>
+                <td><div class="t-title">Relatório anual 2025</div><div class="t-sub">/relatorio-anual-2025</div></td>
+                <td><span class="badge b-archived">Arquivada</span></td>
+                <td class="col-opt">Institucional</td><td class="col-opt">02/02/2026</td>
+                <td><span class="actions"><button class="btn btn-ghost btn-icon" aria-label="Editar" title="Editar"><svg aria-hidden="true"><use href="#i-edit"/></svg></button><button class="btn btn-ghost btn-icon danger" aria-label="Excluir" title="Excluir"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span class="info">Página 1 de 4 · 38 artigos</span>
+          <div class="pages">
+            <button class="btn btn-secondary btn-icon" aria-label="Página anterior">‹</button>
+            <button class="btn btn-secondary btn-icon current" aria-current="page">1</button>
+            <button class="btn btn-secondary btn-icon">2</button>
+            <button class="btn btn-secondary btn-icon" aria-label="Próxima página">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<div class="mock-label"><span>3 · MODAL DE CONFIRMAÇÃO (ConfirmModal destrutivo) + VARIANTES DE BOTÃO</span></div>
+<section class="frame" aria-label="Mockup de modal">
+  <div class="modal-stage">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+      <div class="modal-head">
+        <span class="danger-ic" aria-hidden="true"><svg><use href="#i-alert"/></svg></span>
+        <div>
+          <h2 id="mt">Excluir artigo?</h2>
+          <p>"Exportações de pescado: balanço do terceiro trimestre" será removido. Esta ação não pode ser desfeita.</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary">Cancelar</button>
+        <button class="btn btn-danger">Excluir</button>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;padding:24px;background:hsl(var(--card));border-top:1px solid hsl(var(--border))">
+    <button class="btn btn-primary">Primário</button>
+    <button class="btn btn-secondary">Secundário</button>
+    <button class="btn btn-danger">Perigo</button>
+    <button class="btn btn-ghost">Ghost</button>
+  </div>
+</section>
+<div style="height:48px"></div>
+
+<script>
+  // Somente para o mockup: mostra o dropdown de Notícias aberto em telas largas.
+  const dd = document.getElementById('dd');
+  const mq = matchMedia('(min-width:1024px)');
+  const sync = () => { dd.style.display = mq.matches ? 'block' : 'none'; };
+  mq.addEventListener('change', sync); sync();
+</script>
+</body>
+</html>

@@ -3,6 +3,10 @@ import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { ROUTES, APP_NAME } from '../lib/constants';
 import { ADMIN_NAMESPACE } from '../i18n';
+import { cn } from '../lib/utils';
+import { BrandShapes } from '../components/BrandShapes';
+import { Card } from '../components/ui/Card';
+import { buttonVariants } from '../components/ui/Button';
 import {
   Lock,
   Users,
@@ -12,139 +16,102 @@ import {
   Shield,
 } from 'lucide-react';
 
+const ICON_TILES = [
+  'bg-accent-soft text-primary',
+  'bg-brand-gold-soft text-brand-gold-ink',
+];
+
 export function HomePage() {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslation(ADMIN_NAMESPACE);
 
   const features = [
-    {
-      icon: <Lock className="w-6 h-6" />,
-      title: t('home.authentication'),
-      description: t('home.authDesc'),
-      color: 'bg-brand-blue/10 text-brand-blue',
-    },
-    {
-      icon: <Newspaper className="w-6 h-6" />,
-      title: t('home.newsManagement'),
-      description: t('home.newsDesc'),
-      color: 'bg-green-100 text-green-600',
-    },
-    {
-      icon: <Users className="w-6 h-6" />,
-      title: t('home.userRoleManagement'),
-      description: t('home.userRoleDesc'),
-      color: 'bg-brand-navy/10 text-brand-navy',
-    },
-    {
-      icon: <Shield className="w-6 h-6" />,
-      title: t('home.protectedRoutes'),
-      description: t('home.protectedRoutesDesc'),
-      color: 'bg-red-100 text-red-600',
-    },
-    {
-      icon: <CheckCircle className="w-6 h-6" />,
-      title: t('home.unifiedDashboard'),
-      description: t('home.unifiedDashboardDesc'),
-      color: 'bg-teal-100 text-teal-600',
-    },
+    { icon: <Lock />, title: t('home.authentication'), description: t('home.authDesc') },
+    { icon: <Newspaper />, title: t('home.newsManagement'), description: t('home.newsDesc') },
+    { icon: <Users />, title: t('home.userRoleManagement'), description: t('home.userRoleDesc') },
+    { icon: <Shield />, title: t('home.protectedRoutes'), description: t('home.protectedRoutesDesc') },
+    { icon: <CheckCircle />, title: t('home.unifiedDashboard'), description: t('home.unifiedDashboardDesc') },
   ];
 
+  const highlights = [t('home.typescriptSupport'), t('home.responsiveDesign'), t('home.modernUI')];
+
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl space-y-10 md:space-y-14">
       {/* Hero Section */}
-      <div className="text-center py-20">
-        <div className="flex justify-center mb-6">
+      <section className="relative overflow-hidden rounded-xl border border-border bg-card px-6 py-12 text-center shadow-brand-1 md:px-12 md:py-16 md:text-left">
+        <BrandShapes className="absolute -right-10 -top-6 hidden w-40 min-[480px]:block md:w-72 lg:w-96" />
+        <div className="relative max-w-xl">
           <img
             src="/backoffice/abipesca-logo.png"
             alt="Abipesca"
-            className="h-24 w-auto"
+            className="mx-auto mb-6 h-20 w-auto md:mx-0 md:h-24"
           />
-        </div>
-        <h1 className="text-5xl font-bold mb-4 text-brand-navy">
-          {APP_NAME}
-        </h1>
-        <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-          {t('home.subtitle')}
-        </p>
-        <div className="flex gap-4 justify-center">
-          {isAuthenticated ? (
-            <Link
-              to={ROUTES.DASHBOARD}
-              className="inline-flex items-center gap-2 px-8 py-3 bg-brand-blue text-white rounded-lg hover:bg-blue-600 transition-colors font-medium"
-            >
-              {t('home.goToDashboard')}
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          ) : (
-            <>
-              <Link
-                to={ROUTES.REGISTER}
-                className="inline-flex items-center gap-2 px-8 py-3 bg-brand-blue text-white rounded-lg hover:bg-blue-600 transition-colors font-medium"
-              >
-                {t('home.getStarted')}
-                <ArrowRight className="w-4 h-4" />
+          <h1 className="mb-4 font-display text-4xl font-bold text-foreground md:text-5xl">{APP_NAME}</h1>
+          <p className="mb-8 text-lg text-muted-foreground md:text-xl">{t('home.subtitle')}</p>
+          <div className="flex flex-col justify-center gap-3 sm:flex-row md:justify-start">
+            {isAuthenticated ? (
+              <Link to={ROUTES.DASHBOARD} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+                {t('home.goToDashboard')}
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </Link>
-              <Link
-                to={ROUTES.LOGIN}
-                className="px-8 py-3 bg-white text-brand-navy border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-              >
-                {t('home.signIn')}
-              </Link>
-            </>
-          )}
+            ) : (
+              <>
+                <Link to={ROUTES.REGISTER} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+                  {t('home.getStarted')}
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                </Link>
+                <Link to={ROUTES.LOGIN} className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+                  {t('home.signIn')}
+                </Link>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Features Grid */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-20">
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((feature, index) => (
-          <div
-            key={index}
-            className="p-6 bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow"
-          >
+          <Card key={feature.title} interactive className="p-6">
             <div
-              className={`w-12 h-12 ${feature.color} rounded-lg flex items-center justify-center mb-4`}
+              className={cn(
+                'mb-4 flex h-12 w-12 items-center justify-center rounded-lg [&_svg]:h-6 [&_svg]:w-6',
+                ICON_TILES[index % ICON_TILES.length]
+              )}
+              aria-hidden="true"
             >
               {feature.icon}
             </div>
-            <h3 className="text-lg font-semibold mb-2 text-brand-navy">
-              {feature.title}
-            </h3>
-            <p className="text-gray-600">
-              {feature.description}
-            </p>
-          </div>
+            <h2 className="mb-2 text-lg font-semibold text-card-foreground">{feature.title}</h2>
+            <p className="text-base text-muted-foreground">{feature.description}</p>
+          </Card>
         ))}
-      </div>
+      </section>
 
       {/* CTA Section */}
-      <div className="bg-brand-navy rounded-2xl p-12 text-white text-center mb-12">
-        <h2 className="text-3xl font-bold mb-6">
-          {t('home.everythingYouNeed')}
-        </h2>
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
-          <div className="flex items-center gap-2 justify-center">
-            <CheckCircle className="w-5 h-5 text-brand-blue" />
-            <span>{t('home.typescriptSupport')}</span>
-          </div>
-          <div className="flex items-center gap-2 justify-center">
-            <CheckCircle className="w-5 h-5 text-brand-blue" />
-            <span>{t('home.responsiveDesign')}</span>
-          </div>
-          <div className="flex items-center gap-2 justify-center">
-            <CheckCircle className="w-5 h-5 text-brand-blue" />
-            <span>{t('home.modernUI')}</span>
-          </div>
-        </div>
+      <section className="relative overflow-hidden rounded-xl bg-brand-navy p-8 text-center text-white md:p-12">
+        <span className="mx-auto mb-5 block h-1 w-16 rounded-full bg-accent" aria-hidden="true" />
+        <h2 className="mb-6 font-display text-3xl font-semibold text-white">{t('home.everythingYouNeed')}</h2>
+        <ul className="mb-8 grid gap-4 md:grid-cols-3">
+          {highlights.map((label) => (
+            <li key={label} className="flex items-center justify-center gap-2 text-lg text-white/90">
+              <CheckCircle className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
         {!isAuthenticated && (
           <Link
             to={ROUTES.REGISTER}
-            className="inline-block px-8 py-3 bg-brand-blue text-white rounded-lg hover:bg-blue-600 transition-colors font-medium"
+            className={buttonVariants({
+              size: 'lg',
+              className: 'bg-accent text-accent-foreground shadow-none hover:bg-accent/90',
+            })}
           >
             {t('home.createAccount')}
           </Link>
         )}
-      </div>
+      </section>
     </div>
   );
 }

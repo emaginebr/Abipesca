@@ -8,6 +8,8 @@ import { ADMIN_NAMESPACE } from '../../i18n';
 import { ROUTES } from '../../lib/constants';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { ActionButton, MIN_PASSWORD_LENGTH, PasswordField } from '../../components/auth/FormControls';
+import { Card, CardContent } from '../../components/ui/Card';
+import { PageHeader } from '../../components/PageHeader';
 
 interface ChangeErrors {
   current?: string;
@@ -57,26 +59,38 @@ export function ChangePasswordPage() {
 
   const tips = [t('changePassword.tip1'), t('changePassword.tip2'), t('changePassword.tip3'), t('changePassword.tip4'), t('changePassword.tip5')];
 
-  return (
-    <div className="max-w-2xl mx-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-lg p-8 border border-gray-200 dark:border-slate-800">
-        {!changeSuccess ? (
-          <>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 bg-brand-orange/10 rounded-lg flex items-center justify-center">
-                <KeyRound className="w-6 h-6 text-brand-orange" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-brand-navy dark:text-white">{t('changePassword.title')}</h1>
-                <p className="text-gray-600 dark:text-slate-400">{t('changePassword.description')}</p>
-              </div>
+  if (changeSuccess) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Card>
+          <CardContent className="py-12 text-center" role="status">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft">
+              <CheckCircle className="h-8 w-8 text-primary" aria-hidden="true" />
             </div>
+            <h1 className="mb-2 font-display text-2xl font-semibold text-foreground">{t('changePassword.successTitle')}</h1>
+            <p className="text-base text-muted-foreground">{t('changePassword.successDescription')}</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
-            <form onSubmit={handleSubmit} className="space-y-4 mb-8" noValidate>
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader
+        title={t('changePassword.title')}
+        description={t('changePassword.description')}
+        icon={<KeyRound />}
+      />
+
+      <div className="space-y-6">
+        <Card>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
               <PasswordField
                 label={t('auth.currentPassword')}
                 autoComplete="current-password"
-                icon={<Lock className="h-4 w-4" />}
+                icon={<Lock className="h-5 w-5" />}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 error={errors.current}
@@ -86,7 +100,7 @@ export function ChangePasswordPage() {
                 label={t('auth.newPassword')}
                 autoComplete="new-password"
                 placeholder={t('auth.passwordPlaceholder')}
-                icon={<Lock className="h-4 w-4" />}
+                icon={<Lock className="h-5 w-5" />}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 error={errors.next}
@@ -94,42 +108,34 @@ export function ChangePasswordPage() {
               <PasswordField
                 label={t('auth.confirmPassword')}
                 autoComplete="new-password"
-                icon={<Lock className="h-4 w-4" />}
+                icon={<Lock className="h-5 w-5" />}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 error={errors.confirm}
               />
-              <div className="flex justify-end">
+              <div className="flex justify-end pt-1">
                 <ActionButton type="submit" loading={submitting} loadingText={t('changePassword.submitting')}>
                   {t('changePassword.submit')}
                 </ActionButton>
               </div>
             </form>
+          </CardContent>
+        </Card>
 
-            <div className="rounded-lg border border-brand-blue/20 bg-brand-blue/5 p-5 dark:border-brand-blue/30 dark:bg-brand-blue/10">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-brand-navy dark:text-white mb-3">
-                <ShieldCheck className="w-4 h-4 text-brand-blue" />
-                {t('changePassword.securityTipsTitle')}
-              </h2>
-              <ul className="space-y-1.5 text-sm text-gray-700 dark:text-slate-300">
-                {tips.map((tip) => (
-                  <li key={tip} className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-brand-blue flex-shrink-0" />
-                    {tip}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </>
-        ) : (
-          <div className="text-center py-8">
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
-            </div>
-            <h2 className="text-2xl font-bold text-brand-navy dark:text-white mb-2">{t('changePassword.successTitle')}</h2>
-            <p className="text-gray-600 dark:text-slate-400">{t('changePassword.successDescription')}</p>
-          </div>
-        )}
+        <section className="rounded-xl border border-primary/20 bg-accent-soft p-5 md:p-6">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold text-foreground">
+            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+            {t('changePassword.securityTipsTitle')}
+          </h2>
+          <ul className="space-y-2 text-base text-foreground/90">
+            {tips.map((tip) => (
+              <li key={tip} className="flex items-start gap-2.5">
+                <span className="mt-2.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                {tip}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );

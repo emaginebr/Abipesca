@@ -25,7 +25,15 @@ import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { ApiError } from '../../Services/authService';
 import { NewsApiError, type FieldErrors } from '../../Services/newsService';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { StateBlock } from '../../components/ui/StateBlock';
+import { PageHeader } from '../../components/PageHeader';
+import {
+  inputClass as baseInputClass,
+  labelClass as baseLabelClass,
+  hintClass,
+} from '../../components/auth/FormControls';
 import { useNewsArticles } from '../../hooks/useNewsArticles';
 import { useNewsCategories } from '../../hooks/useNewsCategories';
 import { useNewsTags } from '../../hooks/useNewsTags';
@@ -463,21 +471,22 @@ export function ArticleEditPage() {
 
   const inputClass = (hasError: boolean) =>
     cn(
-      'w-full rounded-lg border bg-white px-4 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1',
-      hasError
-        ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
-        : 'border-gray-300 focus:border-brand-blue focus:ring-brand-blue'
+      baseInputClass,
+      hasError && 'border-destructive focus:border-destructive focus:ring-destructive/15'
     );
 
-  const labelClass = 'mb-1 block text-sm font-medium text-gray-700';
+  const labelClass = baseLabelClass;
 
   const FieldError = ({ field }: { field: keyof FieldErrors }) => {
     const messages = fieldErrors[field];
     if (!messages || messages.length === 0) return null;
     return (
-      <div className="mt-1 space-y-0.5">
+      <div className="mt-1.5 space-y-0.5" role="alert">
         {messages.map((m) => (
-          <p key={m} className="text-xs text-red-600">{m}</p>
+          <p key={m} className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {m}
+          </p>
         ))}
       </div>
     );
@@ -492,55 +501,47 @@ export function ArticleEditPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <button
-        onClick={() => navigate(ROUTES.ARTICLES)}
-        className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-brand-navy transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('articles.backToArticles')}
-      </button>
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        breadcrumb={
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.ARTICLES)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-base font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            {t('articles.backToArticles')}
+          </button>
+        }
+        title={isEditMode ? t('articles.editTitle') : t('articles.newArticle')}
+        description={t('articles.editPageDescription')}
+        icon={isEditMode ? <FileEdit /> : <FilePlus />}
+        actions={
+          article ? (
+            <span className="inline-flex items-center gap-2 text-base text-muted-foreground">
+              {t('articles.currentStatus')}:
+              <span className="font-semibold text-foreground">
+                {statusLabels[article.status] ?? t('articles.statusUnknown')}
+              </span>
+            </span>
+          ) : undefined
+        }
+      />
 
       <Card>
-        <CardHeader className="p-6 pb-0">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              {isEditMode ? (
-                <FileEdit className="h-8 w-8 text-brand-blue" />
-              ) : (
-                <FilePlus className="h-8 w-8 text-brand-blue" />
-              )}
-              <CardTitle>{isEditMode ? t('articles.editTitle') : t('articles.newArticle')}</CardTitle>
-            </div>
-            {article && (
-              <span className="text-sm text-gray-500">
-                {t('articles.currentStatus')}:{' '}
-                <span className="font-medium text-brand-navy">{statusLabels[article.status] ?? t('articles.statusUnknown')}</span>
-              </span>
-            )}
-          </div>
-        </CardHeader>
-
-        <CardContent className="p-6">
+        <CardContent className="p-5 md:p-8">
           {loadingArticle && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-brand-blue" />
-              <span className="ml-3 text-gray-600">{t('articles.loadingArticle')}</span>
-            </div>
+            <StateBlock icon={<Loader2 className="animate-spin" />} title={t('articles.loadingArticle')} />
           )}
 
           {loadError && !loadingArticle && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <AlertCircle className="h-12 w-12 text-red-500 mb-3" />
-              <p className="text-red-600 font-medium">{t('articles.errorLoadingArticle')}</p>
-              <p className="text-sm text-gray-500 mt-1">{loadError}</p>
-              <button
-                onClick={loadArticle}
-                className="mt-4 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 transition-colors"
-              >
-                {t('common.tryAgain')}
-              </button>
-            </div>
+            <StateBlock
+              tone="error"
+              icon={<AlertCircle />}
+              title={t('articles.errorLoadingArticle')}
+              description={loadError}
+              action={<Button onClick={loadArticle}>{t('common.tryAgain')}</Button>}
+            />
           )}
 
           {!loadingArticle && !loadError && (
@@ -549,9 +550,9 @@ export function ArticleEditPage() {
               className="space-y-6"
             >
               {fieldErrors.general && fieldErrors.general.length > 0 && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4" role="alert">
                   {fieldErrors.general.map((m) => (
-                    <p key={m} className="text-sm text-red-700">{m}</p>
+                    <p key={m} className="text-base text-destructive">{m}</p>
                   ))}
                 </div>
               )}
@@ -582,7 +583,7 @@ export function ArticleEditPage() {
                   placeholder={t('articles.fieldSlugPlaceholder')}
                   className={cn(inputClass(Boolean(fieldErrors.slug)), 'font-mono')}
                 />
-                <p className="mt-1 text-xs text-gray-500">{t('articles.fieldSlugHint')}</p>
+                <p className={cn(hintClass, 'mt-1.5')}>{t('articles.fieldSlugHint')}</p>
                 <FieldError field="slug" />
               </div>
 
@@ -598,23 +599,26 @@ export function ArticleEditPage() {
                   placeholder={t('articles.fieldSummaryPlaceholder')}
                   className={inputClass(Boolean(fieldErrors.summary))}
                 />
-                <p className="mt-1 text-right text-xs text-gray-400">{form.summary.length}/{SUMMARY_MAX}</p>
+                <p className={cn(hintClass, 'mt-1.5 text-right')}>{form.summary.length}/{SUMMARY_MAX}</p>
                 <FieldError field="summary" />
               </div>
 
               {/* Cover */}
               <div>
                 <span className={labelClass}>{t('articles.fieldCover')}</span>
-                <div className="flex items-start gap-4">
+                <div className="flex flex-col items-start gap-4 sm:flex-row">
                   {form.coverPreviewUrl ? (
                     <img
                       src={form.coverPreviewUrl}
                       alt={t('articles.fieldCover')}
-                      className="h-28 w-44 rounded-lg border border-gray-200 object-cover"
+                      className="h-28 w-44 rounded-lg border border-border object-cover"
                     />
                   ) : (
-                    <div className="flex h-28 w-44 items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50">
-                      <ImagePlus className="h-8 w-8 text-gray-300" />
+                    <div
+                      className="flex h-28 w-44 items-center justify-center rounded-lg border-2 border-dashed border-input bg-muted"
+                      aria-hidden="true"
+                    >
+                      <ImagePlus className="h-8 w-8 text-muted-foreground" />
                     </div>
                   )}
                   <div className="flex flex-col gap-2">
@@ -625,38 +629,39 @@ export function ArticleEditPage() {
                       className="hidden"
                       onChange={handleCoverSelected}
                     />
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={() => coverInputRef.current?.click()}
-                      disabled={coverUploading}
-                      className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                      loading={coverUploading}
                     >
-                      {coverUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                      {!coverUploading && <ImagePlus className="h-5 w-5" aria-hidden="true" />}
                       {form.coverImageKey ? t('articles.coverReplace') : t('articles.coverUpload')}
-                    </button>
+                    </Button>
                     {aiStatus.imageEnabled && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
                         onClick={() => setAiImageUsage('cover')}
                         disabled={coverUploading || aiStatus.imageRemaining <= 0}
                         title={t('ai.remaining', { count: aiStatus.imageRemaining })}
-                        className="inline-flex items-center gap-2 rounded-lg border border-brand-orange px-3 py-2 text-sm font-medium text-brand-orange hover:bg-orange-50 disabled:opacity-50 transition-colors"
                       >
-                        <Sparkles className="h-4 w-4" />
+                        <Sparkles className="h-5 w-5" aria-hidden="true" />
                         {t('ai.generateImage')}
-                      </button>
+                      </Button>
                     )}
                     {form.coverImageKey && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
                         onClick={removeCover}
-                        className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-5 w-5" aria-hidden="true" />
                         {t('articles.coverRemove')}
-                      </button>
+                      </Button>
                     )}
-                    <p className="text-xs text-gray-500">{t('articles.coverHint')}</p>
+                    <p className={hintClass}>{t('articles.coverHint')}</p>
                   </div>
                 </div>
                 <FieldError field="coverImageKey" />
@@ -665,41 +670,43 @@ export function ArticleEditPage() {
               {/* Content */}
               <div>
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                  <span className="block text-sm font-medium text-gray-700">{t('articles.fieldContent')}</span>
+                  <span className={cn(labelClass, 'mb-0')}>{t('articles.fieldContent')}</span>
                   <div className="flex flex-wrap gap-2">
                     {aiStatus.imageEnabled && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={openContentImageAi}
                         disabled={aiStatus.imageRemaining <= 0}
                         title={t('ai.remaining', { count: aiStatus.imageRemaining })}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-brand-orange px-2.5 py-1 text-xs font-medium text-brand-orange hover:bg-orange-50 disabled:opacity-50 transition-colors"
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <Sparkles className="h-4 w-4" aria-hidden="true" />
                         {t('ai.generateImage')}
-                      </button>
+                      </Button>
                     )}
                     {aiStatus.textEnabled && isEditMode && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => {
                           if (hasUnsavedChanges) toast.warning(t('ai.reviewUnsaved'));
                           else setAiReviewOpen(true);
                         }}
                         disabled={aiStatus.textRemaining <= 0}
                         title={t('ai.remaining', { count: aiStatus.textRemaining })}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-brand-orange px-2.5 py-1 text-xs font-medium text-brand-orange hover:bg-orange-50 disabled:opacity-50 transition-colors"
                       >
-                        <Wand2 className="h-3.5 w-3.5" />
+                        <Wand2 className="h-4 w-4" aria-hidden="true" />
                         {t('ai.review')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
                 <div
                   className={cn(
-                    'rounded-lg bg-white [&_.ql-container]:min-h-[320px] [&_.ql-container]:text-base',
-                    fieldErrors.content && 'ring-1 ring-red-400 rounded-lg'
+                    'rounded-lg bg-card [&_.ql-container]:min-h-[320px]',
+                    fieldErrors.content && 'rounded-lg ring-2 ring-destructive'
                   )}
                 >
                   <ReactQuill
@@ -745,7 +752,7 @@ export function ArticleEditPage() {
                       onChange={(e) => setField('publishDate', e.target.value)}
                       className={inputClass(false)}
                     />
-                    <p className="mt-1 text-xs text-gray-500">{t('articles.publishDateHint')}</p>
+                    <p className={cn(hintClass, 'mt-1.5')}>{t('articles.publishDateHint')}</p>
                   </div>
                 )}
               </div>
@@ -756,23 +763,25 @@ export function ArticleEditPage() {
                 <div className="relative">
                   <div
                     className={cn(
-                      'flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-2',
-                      fieldErrors.tags ? 'border-red-400' : 'border-gray-300 focus-within:border-brand-blue focus-within:ring-1 focus-within:ring-brand-blue'
+                      'flex min-h-12 flex-wrap items-center gap-2 rounded-md border-[1.5px] bg-card px-3 py-2 transition-colors',
+                      fieldErrors.tags
+                        ? 'border-destructive'
+                        : 'border-input focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15'
                     )}
                   >
                     {form.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center gap-1 rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-xs font-medium text-brand-navy"
+                        className="inline-flex items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-1 text-sm font-medium text-foreground"
                       >
                         {tag}
                         <button
                           type="button"
                           onClick={() => removeTag(tag)}
                           aria-label={t('articles.tagsRemove', { name: tag })}
-                          className="rounded-full p-0.5 hover:bg-brand-blue/20"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-primary/15 hover:text-primary"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </span>
                     ))}
@@ -786,21 +795,21 @@ export function ArticleEditPage() {
                       onBlur={() => setTimeout(() => setTagMenuOpen(false), 150)}
                       placeholder={form.tags.length < MAX_TAGS ? t('articles.tagsPlaceholder') : t('articles.tagsMax', { max: MAX_TAGS })}
                       disabled={form.tags.length >= MAX_TAGS}
-                      className="min-w-[12rem] flex-1 border-0 bg-transparent p-0 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0"
+                      className="min-w-[12rem] flex-1 border-0 bg-transparent p-1 text-base text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-0"
                     />
                   </div>
                   {tagMenuOpen && tagInput.trim().length > 0 && (visibleSuggestions.length > 0 || !exactMatch) && (
-                    <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+                    <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-brand-2">
                       {visibleSuggestions.map((s) => (
                         <li key={s.tagId}>
                           <button
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => addTag(s.title)}
-                            className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                            className="flex min-h-11 w-full items-center justify-between rounded-md px-3 py-2 text-left text-base text-foreground hover:bg-accent-soft"
                           >
                             <span>{s.title}</span>
-                            <span className="text-xs text-gray-400">{s.articleCount}</span>
+                            <span className="text-xs text-muted-foreground">{s.articleCount}</span>
                           </button>
                         </li>
                       ))}
@@ -810,9 +819,9 @@ export function ArticleEditPage() {
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => addTag(tagInput)}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-brand-blue hover:bg-blue-50"
+                            className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-base font-medium text-primary hover:bg-accent-soft"
                           >
-                            <Plus className="h-4 w-4" />
+                            <Plus className="h-5 w-5" aria-hidden="true" />
                             {t('articles.tagsCreate', { name: tagInput.trim() })}
                           </button>
                         </li>
@@ -836,10 +845,10 @@ export function ArticleEditPage() {
                         onClick={() => toggleRole(role.slug)}
                         aria-pressed={selected}
                         className={cn(
-                          'rounded-full border px-3 py-1 text-sm font-medium transition-colors',
+                          'min-h-10 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
                           selected
-                            ? 'border-brand-blue bg-brand-blue text-white'
-                            : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-input bg-card text-foreground hover:bg-muted'
                         )}
                       >
                         {role.name}
@@ -854,50 +863,54 @@ export function ArticleEditPage() {
                         key={slug}
                         type="button"
                         onClick={() => toggleRole(slug)}
-                        className="rounded-full border border-brand-blue bg-brand-blue px-3 py-1 text-sm font-medium text-white"
+                        aria-pressed={true}
+                        className="min-h-10 rounded-full border border-primary bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground"
                       >
                         {slug}
                       </button>
                     ))}
                 </div>
-                <p className="mt-1 text-xs text-gray-500">{t('articles.rolesHint')}</p>
+                <p className={cn(hintClass, 'mt-1.5')}>{t('articles.rolesHint')}</p>
                 <FieldError field="roles" />
               </div>
 
               {/* Actions */}
-              <div className="flex flex-col-reverse gap-3 border-t border-gray-200 pt-6 sm:flex-row sm:justify-end">
-                <button
+              <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-3 rounded-b-xl border-t border-border bg-card/95 px-5 py-4 backdrop-blur sm:flex-row sm:justify-end md:-mx-8 md:-mb-8 md:px-8">
+                <Button
                   type="button"
+                  variant="secondary"
                   onClick={() => navigate(ROUTES.ARTICLES)}
                   disabled={saving}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors"
                 >
                   {t('common.cancel')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant={canPublish ? 'secondary' : 'primary'}
                   disabled={saving || coverUploading}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-blue px-4 py-2 text-sm font-medium text-brand-blue hover:bg-blue-50 disabled:opacity-50 transition-colors"
                 >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {saving ? (
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Save className="h-5 w-5" aria-hidden="true" />
+                  )}
                   {t('articles.saveDraft')}
-                </button>
+                </Button>
                 {canPublish && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => handleSave(true)}
                     disabled={saving || coverUploading}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-50 transition-colors"
                   >
                     {saving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                     ) : isFutureDate ? (
-                      <CalendarClock className="h-4 w-4" />
+                      <CalendarClock className="h-5 w-5" aria-hidden="true" />
                     ) : (
-                      <Send className="h-4 w-4" />
+                      <Send className="h-5 w-5" aria-hidden="true" />
                     )}
                     {isFutureDate ? t('articles.saveAndSchedule') : t('articles.saveAndPublish')}
-                  </button>
+                  </Button>
                 )}
               </div>
             </form>

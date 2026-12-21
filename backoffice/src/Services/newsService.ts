@@ -1,4 +1,7 @@
 import type {
+  AiArticleResult,
+  AiReviewResult,
+  AiStatusInfo,
   ArticleAction,
   ArticleInfo,
   ArticleInsertInfo,
@@ -245,6 +248,28 @@ class NewsService {
       body: form,
     });
     return this.handleResponse<NewsImageResult>(response);
+  }
+
+  // --- AI (503 when not configured, 429 daily quota, 502 provider failure) ---
+
+  /** What is enabled and the remaining daily generations. */
+  getAiStatus(): Promise<AiStatusInfo> {
+    return this.request<AiStatusInfo>('/ai/status', 'GET');
+  }
+
+  /** Generates a Draft article from a prompt (optionally with a generated cover). */
+  generateArticle(prompt: string, withCover: boolean): Promise<AiArticleResult> {
+    return this.request<AiArticleResult>('/ai/articles', 'POST', { prompt, withCover });
+  }
+
+  /** Generates an image and stores it: cover → use key; content → use url. */
+  generateImage(prompt: string, usage: NewsImageUsage): Promise<NewsImageResult> {
+    return this.request<NewsImageResult>('/ai/images', 'POST', { prompt, usage });
+  }
+
+  /** Review proposal for an article (nothing is saved). */
+  reviewArticle(articleId: number, instructions?: string): Promise<AiReviewResult> {
+    return this.request<AiReviewResult>(`/ai/articles/${articleId}/review`, 'POST', { instructions: instructions || null });
   }
 
   // --- Roles (for the allowed-roles selector; GET /roles is open to any logged user) ---

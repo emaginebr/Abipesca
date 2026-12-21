@@ -46,6 +46,13 @@ services:
       - S3__Folder=${S3__FOLDER:-abipesca}
       - S3__AccessKey=${S3__ACCESSKEY}
       - S3__SecretKey=${S3__SECRETKEY}
+      - Ai__ApiKey=${AI__APIKEY}
+      - Ai__BaseUrl=${AI__BASEURL:-https://dashscope-intl.aliyuncs.com/compatible-mode/v1}
+      - Ai__ImageBaseUrl=${AI__IMAGEBASEURL}
+      - Ai__TextModel=${AI__TEXTMODEL:-qwen-plus}
+      - Ai__ImageModel=${AI__IMAGEMODEL:-qwen-image}
+      - Ai__DailyTextLimit=${AI__DAILYTEXTLIMIT:-20}
+      - Ai__DailyImageLimit=${AI__DAILYIMAGELIMIT:-20}
     depends_on:
       postgres:
         condition: service_healthy

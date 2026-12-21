@@ -1,3 +1,4 @@
+using Abipesca.Domain.Ai;
 using Abipesca.Domain.Models;
 using Abipesca.Domain.News;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,9 @@ public class AbipescaContext : DbContext
     public DbSet<Tag> NewsTags => Set<Tag>();
     public DbSet<ArticleTag> NewsArticleTags => Set<ArticleTag>();
     public DbSet<ArticleRole> NewsArticleRoles => Set<ArticleRole>();
+
+    // AI generations (quota + audit)
+    public DbSet<AiGeneration> AiGenerations => Set<AiGeneration>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -84,6 +88,23 @@ public class AbipescaContext : DbContext
         });
 
         ConfigureNews(modelBuilder);
+
+        modelBuilder.Entity<AiGeneration>(entity =>
+        {
+            entity.ToTable("ai_generations");
+            entity.HasKey(e => e.AiGenerationId).HasName("ai_generations_pkey");
+            entity.Property(e => e.AiGenerationId).HasColumnName("ai_generation_id").UseIdentityByDefaultColumn();
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Kind).HasColumnName("kind");
+            entity.Property(e => e.Success).HasColumnName("success");
+            entity.Property(e => e.ArticleId).HasColumnName("article_id");
+            entity.Property(e => e.ImageKey).HasColumnName("image_key").HasMaxLength(512);
+            entity.Property(e => e.Error).HasColumnName("error").HasMaxLength(AiGeneration.ERROR_MAX_LENGTH);
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp without time zone");
+            entity.HasIndex(e => new { e.UserId, e.CreatedAt }).HasDatabaseName("ix_ai_generations_user_id_created_at");
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_ai_generation_user");
+        });
     }
 
     private static void ConfigureNews(ModelBuilder modelBuilder)

@@ -5,14 +5,15 @@ import { useAuth } from '../../hooks/useAuth';
 import { ROUTES } from '../../lib/constants';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { useLanguage } from '../../Contexts/LanguageContext';
-import { User, KeyRound, Calendar, Mail, Shield, Activity, Users, ShieldCheck } from 'lucide-react';
+import { User, KeyRound, Calendar, Mail, Shield, Activity, Users, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { BrandShapes } from '../../components/BrandShapes';
 
 interface QuickLink {
   icon: ReactNode;
   title: string;
   description: string;
   to: string;
-  color: string;
 }
 
 export function DashboardPage() {
@@ -24,48 +25,44 @@ export function DashboardPage() {
 
   const quickLinks: QuickLink[] = [
     {
-      icon: <User className="w-6 h-6" />,
+      icon: <User />,
       title: t('dashboard.viewProfile'),
       description: t('dashboard.manageInfo'),
       to: ROUTES.PROFILE,
-      color: 'bg-brand-blue/10 text-brand-blue',
     },
     {
-      icon: <KeyRound className="w-6 h-6" />,
+      icon: <KeyRound />,
       title: t('dashboard.changePassword'),
       description: t('dashboard.updatePassword'),
       to: ROUTES.CHANGE_PASSWORD,
-      color: 'bg-brand-orange/10 text-brand-orange',
     },
   ];
 
   if (isAdmin) {
     quickLinks.push(
       {
-        icon: <Users className="w-6 h-6" />,
+        icon: <Users />,
         title: t('searchUsers.title'),
         description: t('searchUsers.description'),
         to: ROUTES.SEARCH_USERS,
-        color: 'bg-brand-navy/10 text-brand-navy dark:bg-slate-700 dark:text-slate-100',
       },
       {
-        icon: <ShieldCheck className="w-6 h-6" />,
+        icon: <ShieldCheck />,
         title: t('roles.title'),
         description: t('roles.description'),
         to: ROUTES.ROLES,
-        color: 'bg-brand-gray/10 text-brand-gray dark:bg-slate-700 dark:text-slate-100',
       }
     );
   }
 
   const userStats = [
     {
-      icon: <Mail className="w-5 h-5" />,
+      icon: <Mail />,
       label: t('dashboard.email'),
       value: user?.email || 'N/A',
     },
     {
-      icon: <Calendar className="w-5 h-5" />,
+      icon: <Calendar />,
       label: t('dashboard.memberSince'),
       value: user?.createdAt
         ? new Date(user.createdAt).toLocaleDateString(dateLocale, {
@@ -76,96 +73,113 @@ export function DashboardPage() {
         : 'N/A',
     },
     {
-      icon: <Shield className="w-5 h-5" />,
+      icon: <Shield />,
       label: t('dashboard.accountStatus'),
       value: user?.isAdmin ? `${t('dashboard.active')} · ${t('auth.admin')}` : t('dashboard.active'),
     },
     {
-      icon: <Activity className="w-5 h-5" />,
+      icon: <Activity />,
       label: t('dashboard.userId'),
       value: user?.userId ? String(user.userId) : 'N/A',
     },
   ];
 
-  const panelClass = 'bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800';
+  const rowClass = 'flex flex-col gap-2 border-b border-border py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between';
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Welcome Section */}
-      <div className="bg-brand-navy rounded-2xl p-6 md:p-8 text-white shadow-lg">
-        <h1 className="text-2xl md:text-3xl font-bold mb-2">
-          {t('dashboard.welcomeBack', { name: user?.name || user?.email })}
-        </h1>
-        <p className="text-blue-200 text-sm md:text-base">{t('dashboard.manageAccount')}</p>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-8">
+      {/* Welcome band */}
+      <section className="relative overflow-hidden rounded-2xl bg-brand-navy p-6 text-white shadow-brand-2 md:p-10">
+        <BrandShapes className="absolute -right-10 -top-6 h-48 w-72 opacity-25 md:h-56 md:w-80" />
+        <div className="relative max-w-2xl">
+          <div className="mb-4 h-1 w-16 rounded-full bg-accent" aria-hidden="true" />
+          <h1 className="mb-2 break-words font-display text-2xl font-semibold md:text-3xl">
+            {t('dashboard.welcomeBack', { name: user?.name || user?.email })}
+          </h1>
+          <p className="text-base text-white/85 md:text-lg">{t('dashboard.manageAccount')}</p>
+        </div>
+      </section>
 
-      {/* User Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Stats */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {userStats.map((stat) => (
-          <div key={stat.label} className={`${panelClass} p-5 shadow-sm hover:shadow-md transition-shadow`}>
-            <div className="flex items-center gap-3 mb-3">
-              <div className="text-gray-500 dark:text-slate-400">{stat.icon}</div>
-              <span className="text-sm font-medium text-gray-600 dark:text-slate-400">{stat.label}</span>
+          <Card key={stat.label} className="p-5">
+            <div className="mb-3 flex items-center gap-3">
+              <div
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-primary [&_svg]:h-5 [&_svg]:w-5"
+                aria-hidden="true"
+              >
+                {stat.icon}
+              </div>
+              <span className="text-sm font-medium text-muted-foreground">{stat.label}</span>
             </div>
-            <p className="text-base font-semibold text-brand-navy dark:text-slate-100 truncate">{stat.value}</p>
-          </div>
+            <p className="truncate text-base font-semibold text-foreground" title={stat.value}>
+              {stat.value}
+            </p>
+          </Card>
         ))}
       </div>
 
-      {/* Quick Links */}
-      <div>
-        <h2 className="text-xl md:text-2xl font-bold mb-4 text-brand-navy dark:text-white">
+      {/* Quick links */}
+      <section aria-labelledby="dashboard-quick-actions">
+        <h2 id="dashboard-quick-actions" className="mb-4 font-display text-xl font-semibold text-foreground md:text-2xl">
           {t('dashboard.quickActions')}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {quickLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
-              className={`${panelClass} p-6 hover:shadow-lg hover:border-brand-blue transition-all group`}
+              className="group flex items-start gap-4 rounded-xl border border-border bg-card p-6 shadow-brand-1 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-brand-2 motion-reduce:transform-none motion-reduce:transition-none"
             >
               <div
-                className={`w-12 h-12 ${link.color} rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}
+                className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-accent-soft text-primary [&_svg]:h-6 [&_svg]:w-6"
+                aria-hidden="true"
               >
                 {link.icon}
               </div>
-              <h3 className="text-lg font-semibold mb-2 text-brand-navy dark:text-slate-100 group-hover:text-brand-blue transition-colors">
-                {link.title}
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-slate-400">{link.description}</p>
+              <div className="min-w-0 flex-1">
+                <h3 className="mb-1 font-display text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
+                  {link.title}
+                </h3>
+                <p className="text-base text-muted-foreground">{link.description}</p>
+              </div>
+              <ArrowRight
+                className="mt-1 h-5 w-5 flex-shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary motion-reduce:transform-none"
+                aria-hidden="true"
+              />
             </Link>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Account Info */}
-      <div className={`${panelClass} p-6 shadow-sm`}>
-        <h2 className="text-xl font-bold mb-6 text-brand-navy dark:text-white">{t('dashboard.accountInfo')}</h2>
-        <div className="space-y-1">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 border-b border-gray-200 dark:border-slate-800 gap-2">
-            <span className="text-sm font-medium text-gray-600 dark:text-slate-400">{t('dashboard.fullName')}</span>
-            <span className="font-semibold text-brand-navy dark:text-slate-100">
-              {user?.name || t('dashboard.notSet')}
-            </span>
+      {/* Account info */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('dashboard.accountInfo')}</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-2">
+          <div className={rowClass}>
+            <span className="text-sm font-medium text-muted-foreground">{t('dashboard.fullName')}</span>
+            <span className="text-base font-semibold text-foreground">{user?.name || t('dashboard.notSet')}</span>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 border-b border-gray-200 dark:border-slate-800 gap-2">
-            <span className="text-sm font-medium text-gray-600 dark:text-slate-400">{t('dashboard.emailAddress')}</span>
-            <span className="font-semibold text-brand-navy dark:text-slate-100 break-all">{user?.email}</span>
+          <div className={rowClass}>
+            <span className="text-sm font-medium text-muted-foreground">{t('dashboard.emailAddress')}</span>
+            <span className="break-all text-base font-semibold text-foreground">{user?.email}</span>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 border-b border-gray-200 dark:border-slate-800 gap-2">
-            <span className="text-sm font-medium text-gray-600 dark:text-slate-400">{t('dashboard.accountStatus')}</span>
-            <span className="px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 inline-flex items-center justify-center">
+          <div className={rowClass}>
+            <span className="text-sm font-medium text-muted-foreground">{t('dashboard.accountStatus')}</span>
+            <span className="badge-status badge-published self-start sm:self-auto">
+              <span className="badge-dot" aria-hidden="true" />
               {t('dashboard.active')}
             </span>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 gap-2">
-            <span className="text-sm font-medium text-gray-600 dark:text-slate-400">{t('dashboard.userId')}</span>
-            <span className="font-mono text-sm font-semibold text-brand-navy dark:text-slate-100 break-all">
-              {user?.userId ?? 'N/A'}
-            </span>
+          <div className={rowClass}>
+            <span className="text-sm font-medium text-muted-foreground">{t('dashboard.userId')}</span>
+            <span className="break-all font-mono text-sm font-semibold text-foreground">{user?.userId ?? 'N/A'}</span>
           </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

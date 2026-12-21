@@ -46,3 +46,15 @@ public class ServiceUnavailableException : AppException
 {
     public ServiceUnavailableException(string message) : base(message) { }
 }
+
+/// <summary>429 (per-user quota exhausted)</summary>
+public class TooManyRequestsException : AppException
+{
+    public TooManyRequestsException(string message) : base(message) { }
+}
+
+/// <summary>502 (external provider failed or timed out)</summary>
+public class ExternalServiceException : AppException
+{
+    public ExternalServiceException(string message) : base(message) { }
+}

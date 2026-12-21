@@ -57,19 +57,19 @@ export function LoginPage() {
       description={t('login.description')}
       footer={
         <>
-          <Link to={ROUTES.FORGOT_PASSWORD} className="text-sm text-brand-blue hover:underline font-medium">
+          <Link to={ROUTES.FORGOT_PASSWORD} className="text-base font-medium text-primary underline-offset-4 hover:underline">
             {t('login.forgotPassword')}
           </Link>
-          <div className="text-sm text-gray-600 dark:text-slate-400">
+          <div className="text-base text-muted-foreground">
             {t('login.noAccount')}{' '}
-            <Link to={ROUTES.REGISTER} className="text-brand-blue hover:underline font-medium">
+            <Link to={ROUTES.REGISTER} className="font-medium text-primary underline-offset-4 hover:underline">
               {t('login.signUp')}
             </Link>
           </div>
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <TextField
           label={t('auth.email')}
           type="email"
@@ -92,6 +92,7 @@ export function LoginPage() {
         />
         <ActionButton
           type="submit"
+          size="lg"
           className="w-full"
           loading={submitting}
           loadingText={t('login.submitting')}

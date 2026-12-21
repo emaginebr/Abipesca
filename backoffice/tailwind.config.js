@@ -8,18 +8,54 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: '2rem',
+      padding: {
+        DEFAULT: '1rem',
+        sm: '1.5rem',
+        lg: '2rem',
+      },
       screens: {
-        '2xl': '1400px',
+        '2xl': '1280px',
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
+      },
+      // Escala tipográfica (design-spec §1.4/§2): mínimo absoluto 14px
+      fontSize: {
+        xs: ['0.875rem', { lineHeight: '1.25rem' }],
+        sm: ['0.9375rem', { lineHeight: '1.375rem' }],
+        base: ['1rem', { lineHeight: '1.625rem' }],
+        lg: ['1.125rem', { lineHeight: '1.75rem' }],
+        xl: ['1.25rem', { lineHeight: '1.875rem' }],
+        '2xl': ['1.5rem', { lineHeight: '2rem' }],
+        '3xl': ['1.875rem', { lineHeight: '2.375rem' }],
+        '4xl': ['2.25rem', { lineHeight: '2.75rem' }],
+        '5xl': ['2.75rem', { lineHeight: '3.25rem' }],
+      },
       colors: {
         brand: {
-          navy: '#203e64',
-          blue: '#0693e3',
-          orange: '#ff6900',
-          gray: '#32373c',
+          navy: '#1C3C65',
+          ink: '#16304F',
+          teal: {
+            DEFAULT: '#00796B',
+            logo: '#00A996',
+            dark: '#00665A',
+            light: '#2EC4AE',
+            soft: '#E0F5F1',
+          },
+          gold: {
+            DEFAULT: '#FFC20E',
+            soft: '#FFF4CC',
+            ink: '#7A5300',
+          },
+          mist: '#F6F8F7',
+          slate: '#4A5B70',
+          // LEGADO — aliases mantidos até a migração terminar
+          blue: '#00796B',
+          orange: '#FFC20E',
+          gray: '#4A5B70',
         },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -28,6 +64,7 @@ export default {
         foreground: 'hsl(var(--foreground))',
         primary: {
           DEFAULT: 'hsl(var(--primary))',
+          hover: 'hsl(var(--primary-hover))',
           foreground: 'hsl(var(--primary-foreground))',
         },
         secondary: {
@@ -44,6 +81,7 @@ export default {
         },
         accent: {
           DEFAULT: 'hsl(var(--accent))',
+          soft: 'hsl(var(--accent-soft))',
           foreground: 'hsl(var(--accent-foreground))',
         },
         popover: {
@@ -56,9 +94,15 @@ export default {
         },
       },
       borderRadius: {
+        xl: 'calc(var(--radius) + 4px)',
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        md: 'calc(var(--radius) - 4px)',
+        sm: 'calc(var(--radius) - 6px)',
+      },
+      boxShadow: {
+        'brand-1': '0 1px 2px rgba(22,48,79,.05), 0 1px 3px rgba(22,48,79,.07)',
+        'brand-2': '0 4px 12px rgba(22,48,79,.07), 0 2px 4px rgba(22,48,79,.04)',
+        'brand-3': '0 16px 36px rgba(22,48,79,.14), 0 4px 10px rgba(22,48,79,.06)',
       },
       keyframes: {
         'accordion-down': {

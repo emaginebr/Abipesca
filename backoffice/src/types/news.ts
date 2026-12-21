@@ -160,3 +160,32 @@ export interface NewsImageResult {
 
 /** Page size limit enforced by the backend (NewsSettings.MAX_PAGE_SIZE) */
 export const NEWS_MAX_PAGE_SIZE = 50;
+
+// --- AI (Qwen via the backend /ai routes; NewsEditor only) ---
+
+/** GET /ai/status — what is enabled and how many generations the user has left today */
+export interface AiStatusInfo {
+  textEnabled: boolean;
+  imageEnabled: boolean;
+  textRemaining: number;
+  imageRemaining: number;
+}
+
+/** POST /ai/articles body */
+export interface AiArticleRequest {
+  prompt: string;
+  withCover: boolean;
+}
+
+/** POST /ai/articles result: the Draft created plus non-fatal warnings (e.g. cover failed) */
+export interface AiArticleResult {
+  article: ArticleInfo;
+  warnings: string[];
+}
+
+/** POST /ai/articles/{id}/review result: a proposal, never saved by the backend */
+export interface AiReviewResult {
+  title: string;
+  summary: string;
+  content: string;
+}

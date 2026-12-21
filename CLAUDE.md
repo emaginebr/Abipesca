@@ -129,7 +129,7 @@ The API uses:
 Each front-end has its own image (Dockerfile + nginx.conf in its folder, build context = the folder):
 - `app/Dockerfile` → container `abipesca-app`: builds the PWA and serves it under `/app/` on its own port
   (`APP_PORT`, default 8081); proxies `/api/abipesca/` → `abipesca-api`; build arg `VITE_APP_VERSION`
-  from `APP_VERSION` in `.env`
+  from the `APP_VERSION` shell/CI variable
 - `backoffice/Dockerfile` → container `abipesca-backoffice`: builds the panel and serves `/backoffice/` on
   its own port (`BACKOFFICE_PORT`, default 80); proxies `/api/abipesca/` → `abipesca-api`, redirects
   `/admin` and `/`; does **not** serve `/app`
@@ -163,4 +163,5 @@ Every push to `main` runs **Version and Tag** (creates tag `vX.Y.Z`) and then **
 
 ## Environment
 
-Copy `.env.example` to `.env` and fill in secrets before running `docker-compose up`. Required: `POSTGRES_PASSWORD`, `DB_PASSWORD`, `JWT_SECRET` (min 64 chars).
+Copy `.env.example` to `.env` and fill in secrets before running `docker-compose up`. Required: `POSTGRES_PASSWORD`, `DB_PASSWORD`, `JWT_SECRET` (min 64 chars). `.env` holds **only secrets**; non-sensitive config goes in `backend/Abipesca.API/appsettings.<Environment>.json`
+(`BACKOFFICE_PORT`/`APP_PORT` are optional shell overrides, not `.env` entries).

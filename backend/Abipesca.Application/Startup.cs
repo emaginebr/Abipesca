@@ -46,7 +46,6 @@ public static class Startup
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SECTION));
         services.Configure<MailerSendSettings>(configuration.GetSection(MailerSendSettings.SECTION));
         services.Configure<AppSettings>(configuration.GetSection(AppSettings.SECTION));
-        services.Configure<BootstrapSettings>(configuration.GetSection(BootstrapSettings.SECTION));
         services.AddSingleton(TimeProvider.System);
 
         // DbContext
@@ -82,7 +81,6 @@ public static class Startup
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();
-        services.AddScoped<BootstrapAdmin>();
 
         services.AddAbipescaNews(configuration);
         services.AddAbipescaAi(configuration);
@@ -258,12 +256,11 @@ public static class Startup
         return services;
     }
 
-    /// <summary>Applies pending EF migrations (schema + NAuth data copy) and bootstraps the first admin.</summary>
+    /// <summary>Applies pending EF migrations (schema + NAuth data copy).</summary>
     public static async Task InitializeDatabaseAsync(this IServiceProvider provider, CancellationToken cancellationToken = default)
     {
         using var scope = provider.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AbipescaContext>();
         await context.Database.MigrateAsync(cancellationToken);
-        await scope.ServiceProvider.GetRequiredService<BootstrapAdmin>().RunAsync();
     }
 }

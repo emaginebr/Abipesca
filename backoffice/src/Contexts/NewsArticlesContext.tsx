@@ -2,7 +2,6 @@ import { createContext, useCallback, useMemo, useState, type ReactNode } from 'r
 import { newsService } from '../Services/newsService';
 import type {
   AiArticleResult,
-  AiReviewResult,
   AiStatusInfo,
   ArticleAction,
   ArticleInfo,
@@ -38,8 +37,6 @@ export interface NewsArticlesContextType {
   // AI (backend /ai routes; 503 off, 429 daily quota, 502 provider failure)
   getAiStatus: () => Promise<AiStatusInfo>;
   generateArticle: (prompt: string, withCover: boolean) => Promise<AiArticleResult>;
-  generateImage: (prompt: string, usage: NewsImageUsage) => Promise<NewsImageResult>;
-  reviewArticle: (articleId: number, instructions?: string) => Promise<AiReviewResult>;
 }
 
 const NewsArticlesContext = createContext<NewsArticlesContextType | undefined>(undefined);
@@ -175,16 +172,6 @@ export const NewsArticlesProvider = ({ children }: { children: ReactNode }) => {
     []
   );
 
-  const generateImage = useCallback(
-    (prompt: string, usage: NewsImageUsage): Promise<NewsImageResult> => newsService.generateImage(prompt, usage),
-    []
-  );
-
-  const reviewArticle = useCallback(
-    (articleId: number, instructions?: string): Promise<AiReviewResult> => newsService.reviewArticle(articleId, instructions),
-    []
-  );
-
   const value = useMemo<NewsArticlesContextType>(
     () => ({
       page,
@@ -204,12 +191,10 @@ export const NewsArticlesProvider = ({ children }: { children: ReactNode }) => {
       listRoles,
       getAiStatus,
       generateArticle,
-      generateImage,
-      reviewArticle,
     }),
     [page, lastParams, loading, error, loadArticles, refreshArticles, clearError, getArticle, createArticle,
       updateArticle, publishArticle, transitionArticle, deleteArticle, uploadImage, listRoles, getAiStatus,
-      generateArticle, generateImage, reviewArticle]
+      generateArticle]
   );
 
   return <NewsArticlesContext.Provider value={value}>{children}</NewsArticlesContext.Provider>;

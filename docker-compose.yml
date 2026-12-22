@@ -55,8 +55,10 @@ services:
   abipesca-app:
     build:
       context: ./app
+      additional_contexts:
+        gitmeta: ./.git  # tags do GitVersion: a versão do app sai da tag vX.Y.Z mais próxima
       args:
-        VITE_APP_VERSION: ${APP_VERSION:-}  # vem do shell/CI (tag do GitVersion), não do .env
+        VITE_APP_VERSION: ${APP_VERSION:-}  # opcional (shell/CI) para forçar outra versão; não vai no .env
     container_name: abipesca-app
     restart: unless-stopped
     ports:

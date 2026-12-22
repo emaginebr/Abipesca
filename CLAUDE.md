@@ -110,9 +110,10 @@ The API uses:
   `NewsEditor` (role `editor` or admin), public routes `/news`, `/news/{slug}`; HTML sanitized server-side;
   scheduled articles published by a background job (`News__SchedulerIntervalSeconds`). Replaced NNews (removed);
   the legacy NNews tables are left untouched in the database
-- AI module (Qwen via OpenAI-compatible API, config `Ai__*`; disabled when `Ai__ApiKey` is empty): routes `/ai/status`,
-  `POST /ai/articles` (creates a Draft through `IArticleService`, optional generated cover), `POST /ai/images`
-  (stored via `INewsImageService`, needs S3) and `POST /ai/articles/{id}/review` (sanitized proposal, never saved);
+- AI module (Qwen on Alibaba Token Plan, config `Ai__*`; disabled when `Ai__ApiKey` is empty): text via the
+  OpenAI-compatible API (`Ai__BaseUrl`), images via Alibaba's native multimodal API (`.../api/v1`, derived from
+  BaseUrl). Routes `/ai/status` and `POST /ai/articles` (returns a proposal — title, slug, summary, content,
+  category, tags and optional cover stored in S3 — and never saves; the editor saves it from the form);
   policy `NewsEditor`, per-user daily quota (`Ai__DailyTextLimit`/`Ai__DailyImageLimit`) logged in `ai_generations`;
   429 quota, 502 provider failure, 503 disabled. Backoffice only (app Conecta and mobile untouched)
 - **Never** reference NAuth, zTools, NNews or Bazzuca from `backend/`, `backoffice/`, `app/` or `mobile/`
@@ -128,8 +129,8 @@ The API uses:
 
 Each front-end has its own image (Dockerfile + nginx.conf in its folder, build context = the folder):
 - `app/Dockerfile` → container `abipesca-app`: builds the PWA and serves it under `/app/` on its own port
-  (`APP_PORT`, default 3001); proxies `/api/abipesca/` → `abipesca-api`; build arg `VITE_APP_VERSION`
-  from the `APP_VERSION` shell/CI variable
+  (`APP_PORT`, default 3001); proxies `/api/abipesca/` → `abipesca-api`; version shown = nearest GitVersion
+  tag `vX.Y.Z` (compose passes the repo `.git` as build context `gitmeta`); `APP_VERSION` shell/CI var overrides it
 - `backoffice/Dockerfile` → container `abipesca-backoffice`: builds the panel and serves `/backoffice/` on
   its own port (`BACKOFFICE_PORT`, default 3000); proxies `/api/abipesca/` → `abipesca-api`, redirects
   `/admin` and `/`; does **not** serve `/app`

@@ -20,6 +20,7 @@ public class AiAppService : IAiAppService
     public const string DOWNLOAD_CLIENT_NAME = "AiDownload";
     public const int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     private const int ERROR_SNIPPET = 300;
+    private const string IMAGE_PATH = "services/aigc/multimodal-generation/generation";
 
     private static readonly JsonSerializerOptions JSON_OPTIONS = new()
     {
@@ -47,7 +48,9 @@ public class AiAppService : IAiAppService
                 new { role = "system", content = systemPrompt },
                 new { role = "user", content = userPrompt }
             },
-            response_format = new { type = "json_object" }
+            response_format = new { type = "json_object" },
+            // Qwen 3.x reasons by default: slower and unnecessary for structured output.
+            enable_thinking = false
         };
 
         using var doc = await PostAsync(_settings.BaseUrl, "chat/completions", body, _settings.TextTimeoutSeconds, cancellationToken);
@@ -66,46 +69,48 @@ public class AiAppService : IAiAppService
 
     public async Task<AiImageData> GenerateImageAsync(string prompt, CancellationToken cancellationToken = default)
     {
+        // Alibaba native multimodal API (qwen-image): the OpenAI-compatible mode has no image endpoint.
         var body = new
         {
             model = _settings.ImageModel,
-            prompt,
-            n = 1,
-            size = string.IsNullOrWhiteSpace(_settings.ImageSize) ? null : _settings.ImageSize.Trim()
+            input = new
+            {
+                messages = new object[]
+                {
+                    new { role = "user", content = new object[] { new { text = prompt } } }
+                }
+            },
+            parameters = new
+            {
+                n = 1,
+                size = string.IsNullOrWhiteSpace(_settings.ImageSize) ? null : _settings.ImageSize.Trim()
+            }
         };
 
         using var timeout = CreateTimeout(_settings.ImageTimeoutSeconds, cancellationToken);
-        using var doc = await PostAsync(_settings.EffectiveImageBaseUrl, "images/generations", body, _settings.ImageTimeoutSeconds, timeout.Token);
+        using var doc = await PostAsync(_settings.EffectiveImageBaseUrl, IMAGE_PATH, body, _settings.ImageTimeoutSeconds, timeout.Token);
 
-        JsonElement item;
+        string? url = null;
         try
         {
-            item = doc.RootElement.GetProperty("data")[0];
+            foreach (var part in doc.RootElement.GetProperty("output").GetProperty("choices")[0]
+                         .GetProperty("message").GetProperty("content").EnumerateArray())
+            {
+                if (part.TryGetProperty("image", out var image) && image.ValueKind == JsonValueKind.String)
+                {
+                    url = image.GetString();
+                    break;
+                }
+            }
         }
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
         {
             throw new AiProviderException("Resposta inesperada do provedor de IA.", ex);
         }
 
-        if (item.TryGetProperty("b64_json", out var b64) && b64.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(b64.GetString()))
-        {
-            try
-            {
-                var bytes = Convert.FromBase64String(b64.GetString()!);
-                if (bytes.Length > MAX_IMAGE_BYTES)
-                    throw new AiProviderException("Imagem gerada grande demais.");
-                return new AiImageData { Bytes = bytes, ContentType = SniffContentType(bytes) };
-            }
-            catch (FormatException ex)
-            {
-                throw new AiProviderException("Imagem inválida devolvida pelo provedor de IA.", ex);
-            }
-        }
-
-        if (item.TryGetProperty("url", out var url) && url.ValueKind == JsonValueKind.String)
-            return await DownloadAsync(url.GetString()!, timeout.Token, cancellationToken);
-
-        throw new AiProviderException("O provedor de IA não devolveu a imagem.");
+        if (string.IsNullOrEmpty(url))
+            throw new AiProviderException("O provedor de IA não devolveu a imagem.");
+        return await DownloadAsync(url, timeout.Token, cancellationToken);
     }
 
     private async Task<JsonDocument> PostAsync(string baseUrl, string path, object body, int timeoutSeconds, CancellationToken cancellationToken)

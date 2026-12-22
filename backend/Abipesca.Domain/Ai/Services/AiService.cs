@@ -15,12 +15,11 @@ namespace Abipesca.Domain.Ai.Services;
 public interface IAiService
 {
     Task<AiStatusInfo> GetStatusAsync(long userId);
-    /// <summary>Generates a Draft article (same rules as a manual one). Optional cover: its failure only adds a warning.</summary>
+    /// <summary>
+    /// Generates an article proposal (title, slug, summary, sanitized content, category, tags and optional cover).
+    /// Nothing is saved as an article; a cover failure only adds a warning.
+    /// </summary>
     Task<AiArticleResult> GenerateArticleAsync(AiArticleRequest request, long userId, CancellationToken cancellationToken = default);
-    /// <summary>Generates an image and stores it in S3 (usage "cover" or "content").</summary>
-    Task<NewsImageResult> GenerateImageAsync(AiImageRequest request, long userId, CancellationToken cancellationToken = default);
-    /// <summary>Review proposal for an article (sanitized, never persisted).</summary>
-    Task<AiReviewResult> ReviewArticleAsync(long articleId, AiReviewRequest request, long userId, CancellationToken cancellationToken = default);
 }
 
 public class AiService : IAiService
@@ -32,8 +31,8 @@ public class AiService : IAiService
     public const string TEXT_QUOTA = "Limite diário de gerações de texto atingido. Tente novamente amanhã.";
     public const string IMAGE_QUOTA = "Limite diário de gerações de imagem atingido. Tente novamente amanhã.";
     public const string INVALID_OUTPUT = "A IA devolveu uma resposta inválida. Tente novamente.";
-    public const string NO_CATEGORY = "Cadastre ao menos uma editoria antes de gerar notícias.";
-    public const string COVER_FAILED = "O rascunho foi criado, mas a imagem de capa não pôde ser gerada.";
+    public const string NO_CATEGORY = "Cadastre ao menos uma categoria antes de gerar notícias.";
+    public const string COVER_FAILED = "A notícia foi gerada, mas a imagem de capa não pôde ser gerada.";
 
     private const int TITLE_MAX = 200;
     private const int TAG_MIN = 2;
@@ -46,7 +45,6 @@ public class AiService : IAiService
     private readonly IAiAppService _ai;
     private readonly IAiGenerationRepository<AiGeneration> _generationRepository;
     private readonly INewsCategoryRepository<Category> _categoryRepository;
-    private readonly IArticleService _articleService;
     private readonly INewsImageService _imageService;
     private readonly IHtmlSanitizerAppService _sanitizer;
     private readonly bool _storageEnabled;
@@ -58,7 +56,6 @@ public class AiService : IAiService
         IAiAppService ai,
         IAiGenerationRepository<AiGeneration> generationRepository,
         INewsCategoryRepository<Category> categoryRepository,
-        IArticleService articleService,
         INewsImageService imageService,
         IHtmlSanitizerAppService sanitizer,
         IEnumerable<IS3AppService> s3,
@@ -69,7 +66,6 @@ public class AiService : IAiService
         _ai = ai;
         _generationRepository = generationRepository;
         _categoryRepository = categoryRepository;
-        _articleService = articleService;
         _imageService = imageService;
         _sanitizer = sanitizer;
         _storageEnabled = s3.Any();
@@ -108,7 +104,7 @@ public class AiService : IAiService
             "tom jornalístico e factual, sem inventar números, datas ou citações. Responda SOMENTE com um objeto JSON: " +
             "{\"title\": string (até 150 caracteres), \"summary\": string (até 300 caracteres), " +
             "\"content\": string (HTML só com <p>, <h2>, <h3>, <ul>, <ol>, <li>, <strong>, <em>, <blockquote>), " +
-            "\"categoryId\": number (um dos ids da lista), \"tags\": string[] (até 5)}. Editorias disponíveis: " +
+            "\"categoryId\": number (um dos ids da lista), \"tags\": string[] (até 5)}. Categorias disponíveis: " +
             JsonSerializer.Serialize(categories.Select(c => new { id = c.CategoryId, title = c.Title }));
 
         var draft = await CallTextAsync<AiArticleDraft>(AiGenerationKind.Article, userId, system, prompt, cancellationToken);
@@ -118,128 +114,58 @@ public class AiService : IAiService
             throw new ExternalServiceException(INVALID_OUTPUT);
         }
 
-        var categoryId = draft.CategoryId is { } id && categories.Any(c => c.CategoryId == id) ? id : categories[0].CategoryId;
-        var info = new ArticleInsertInfo
+        var content = _sanitizer.Sanitize(draft.Content);
+        if (string.IsNullOrWhiteSpace(_sanitizer.ToPlainText(content)))
         {
-            Title = Truncate(draft.Title.Trim(), TITLE_MAX),
-            Summary = string.IsNullOrWhiteSpace(draft.Summary) ? null : Truncate(draft.Summary.Trim(), NewsRules.SUMMARY_MAX_LENGTH),
-            Content = draft.Content!,
-            ContentType = (int)ContentType.Html,
-            CategoryId = categoryId,
-            Tags = NewsRules.NormalizeTags((draft.Tags ?? new List<string>()).Where(t => t != null && t.Trim().Length is >= TAG_MIN and <= TAG_MAX))
-                .Take(Tag.MAX_PER_ARTICLE).Select(t => t.Title).ToList(),
-            Roles = new List<string>()
-        };
-
-        ArticleInfo article;
-        try
-        {
-            article = await _articleService.InsertAsync(info, userId);
-        }
-        catch (Exception ex) when (ex is FluentValidation.ValidationException or ValidationException)
-        {
-            _logger.LogWarning(ex, "AI article draft rejected by the article rules");
             await RecordAsync(AiGenerationKind.Article, userId, false, error: INVALID_OUTPUT);
             throw new ExternalServiceException(INVALID_OUTPUT);
         }
-        await RecordAsync(AiGenerationKind.Article, userId, true, articleId: article.ArticleId);
 
-        var result = new AiArticleResult { Article = article };
-        if (request!.WithCover)
-            result.Article = await TryAddCoverAsync(article, info, userId, result.Warnings, cancellationToken);
-        return result;
-    }
-
-    public async Task<NewsImageResult> GenerateImageAsync(AiImageRequest request, long userId, CancellationToken cancellationToken = default)
-    {
-        EnsureEnabled();
-        if (!_storageEnabled)
-            throw new ServiceUnavailableException(STORAGE_DISABLED);
-        var prompt = ValidatePrompt(request?.Prompt);
-        var usage = (request!.Usage ?? string.Empty).Trim().ToLowerInvariant();
-        if (usage is not (INewsImageService.USAGE_COVER or INewsImageService.USAGE_CONTENT))
-            throw new ValidationException("Parâmetro usage deve ser 'cover' ou 'content'.");
-        await EnsureQuotaAsync(userId, IMAGE_KINDS, _settings.DailyImageLimit, IMAGE_QUOTA);
-
-        return await CreateImageAsync(prompt, usage, userId, cancellationToken);
-    }
-
-    public async Task<AiReviewResult> ReviewArticleAsync(long articleId, AiReviewRequest request, long userId, CancellationToken cancellationToken = default)
-    {
-        EnsureEnabled();
-        var instructions = request?.Instructions?.Trim();
-        if (instructions?.Length > PROMPT_MAX)
-            throw new ValidationException($"As instruções devem ter no máximo {PROMPT_MAX} caracteres.");
-        var article = await _articleService.GetByIdAsync(articleId);
-        await EnsureQuotaAsync(userId, TEXT_KINDS, _settings.DailyTextLimit, TEXT_QUOTA);
-
-        var system =
-            "Você é revisor da ABIPESCA. Revise a notícia em português do Brasil: corrija ortografia, gramática, clareza e " +
-            "coesão, mantendo os fatos, o sentido e a estrutura HTML (inclusive imagens e links). Não invente informações. " +
-            "Responda SOMENTE com um objeto JSON: {\"title\": string, \"summary\": string, \"content\": string (HTML)}.";
-        var user = JsonSerializer.Serialize(new
+        var title = Truncate(draft.Title.Trim(), TITLE_MAX);
+        var slug = SlugGenerator.Normalize(title, SlugGenerator.ARTICLE_MAX_LENGTH);
+        var proposal = new AiArticleProposal
         {
-            instrucoes = string.IsNullOrEmpty(instructions) ? null : instructions,
-            title = article.Title,
-            summary = article.Summary,
-            content = article.Content
-        });
-
-        var proposal = await CallTextAsync<AiArticleDraft>(AiGenerationKind.Review, userId, system, user, cancellationToken);
-        var content = _sanitizer.Sanitize(proposal.Content);
-        if (string.IsNullOrWhiteSpace(proposal.Title) || string.IsNullOrWhiteSpace(_sanitizer.ToPlainText(content)))
-        {
-            await RecordAsync(AiGenerationKind.Review, userId, false, articleId, error: INVALID_OUTPUT);
-            throw new ExternalServiceException(INVALID_OUTPUT);
-        }
-        await RecordAsync(AiGenerationKind.Review, userId, true, articleId);
-
-        return new AiReviewResult
-        {
-            Title = Truncate(proposal.Title.Trim(), TITLE_MAX),
-            Summary = Truncate((proposal.Summary ?? string.Empty).Trim(), NewsRules.SUMMARY_MAX_LENGTH),
-            Content = content
+            Title = title,
+            Slug = slug.Length == 0 ? ArticleService.FALLBACK_SLUG : slug,
+            Summary = string.IsNullOrWhiteSpace(draft.Summary) ? null : Truncate(draft.Summary.Trim(), NewsRules.SUMMARY_MAX_LENGTH),
+            Content = content,
+            CategoryId = draft.CategoryId is { } id && categories.Any(c => c.CategoryId == id) ? id : categories[0].CategoryId,
+            Tags = NewsRules.NormalizeTags((draft.Tags ?? new List<string>()).Where(t => t != null && t.Trim().Length is >= TAG_MIN and <= TAG_MAX))
+                .Take(Tag.MAX_PER_ARTICLE).Select(t => t.Title).ToList()
         };
+        await RecordAsync(AiGenerationKind.Article, userId, true);
+
+        var result = new AiArticleResult { Proposal = proposal };
+        if (request!.WithCover)
+            await TryAddCoverAsync(proposal, userId, result.Warnings, cancellationToken);
+        return result;
     }
 
     // ---------- helpers ----------
 
-    private async Task<ArticleInfo> TryAddCoverAsync(ArticleInfo article, ArticleInsertInfo info, long userId, List<string> warnings,
-        CancellationToken cancellationToken)
+    private async Task TryAddCoverAsync(AiArticleProposal proposal, long userId, List<string> warnings, CancellationToken cancellationToken)
     {
         if (!_storageEnabled)
         {
             warnings.Add(COVER_FAILED + " " + STORAGE_DISABLED);
-            return article;
+            return;
         }
         if (await RemainingAsync(userId, IMAGE_KINDS, _settings.DailyImageLimit) <= 0)
         {
             warnings.Add(COVER_FAILED + " " + IMAGE_QUOTA);
-            return article;
+            return;
         }
 
         try
         {
-            var prompt = $"Imagem fotográfica editorial, sem texto, para ilustrar a notícia: {info.Title}. {info.Summary}";
+            var prompt = $"Imagem fotográfica editorial, sem texto, para ilustrar a notícia: {proposal.Title}. {proposal.Summary}";
             var image = await CreateImageAsync(Truncate(prompt, PROMPT_MAX), INewsImageService.USAGE_COVER, userId, cancellationToken);
-            var update = new ArticleUpdateInfo
-            {
-                Title = article.Title,
-                Slug = article.Slug,
-                Summary = article.Summary,
-                Content = article.Content,
-                ContentType = article.ContentType,
-                CategoryId = article.Category.CategoryId,
-                CoverImageKey = image.Key,
-                Tags = article.Tags.Select(t => t.Title).ToList(),
-                Roles = article.Roles
-            };
-            return await _articleService.UpdateAsync(article.ArticleId, update);
+            proposal.CoverImageKey = image.Key;
+            proposal.CoverImageUrl = image.Url;
         }
         catch (AppException ex)
         {
             warnings.Add(COVER_FAILED + " " + ex.Message);
-            return article;
         }
     }
 

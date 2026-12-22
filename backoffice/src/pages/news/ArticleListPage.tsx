@@ -29,8 +29,7 @@ import { ROUTES } from '../../lib/constants';
 import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { Card, CardContent } from '../../components/ui/Card';
-import { AiPromptModal } from '../../components/ai/AiPromptModal';
-import { getAiErrorMessage } from '../../components/ai/aiError';
+import { AiGenerateModal } from '../../components/ai/AiGenerateModal';
 import { useAiStatus } from '../../components/ai/useAiStatus';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import {
@@ -48,7 +47,12 @@ import { PageHeader } from '../../components/PageHeader';
 import { inputClass, labelClass, selectClass } from '../../components/auth/FormControls';
 import { useNewsArticles } from '../../hooks/useNewsArticles';
 import { useNewsCategories } from '../../hooks/useNewsCategories';
-import { ArticleStatus, type ArticleAction, type ArticleSummaryInfo } from '../../types/news';
+import {
+  ArticleStatus,
+  type AiArticleResult,
+  type ArticleAction,
+  type ArticleSummaryInfo,
+} from '../../types/news';
 
 const PAGE_SIZE = 10;
 const SEARCH_MIN = 2;
@@ -129,25 +133,11 @@ export function ArticleListPage() {
   const [scheduleError, setScheduleError] = useState<string | null>(null);
 
   const { status: aiStatus, refresh: refreshAiStatus } = useAiStatus();
-  const { generateArticle } = useNewsArticles();
   const [aiOpen, setAiOpen] = useState(false);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiWithCover, setAiWithCover] = useState(false);
 
-  const handleGenerateArticle = async (prompt: string) => {
-    setAiBusy(true);
-    try {
-      const result = await generateArticle(prompt, aiWithCover && aiStatus.imageEnabled);
-      result.warnings.forEach((warning) => toast.warning(warning));
-      toast.success(t('ai.draftCreated'));
-      setAiOpen(false);
-      navigate(ROUTES.ARTICLES_EDIT(String(result.article.articleId)));
-    } catch (err) {
-      toast.error(getAiErrorMessage(err, t));
-      refreshAiStatus();
-    } finally {
-      setAiBusy(false);
-    }
+  // Nothing is saved: the proposal goes to the new-article form (warnings are shown there as toasts).
+  const handleAiGenerated = (result: AiArticleResult) => {
+    navigate(ROUTES.ARTICLES_NEW, { state: { aiProposal: result.proposal, aiWarnings: result.warnings } });
   };
 
   const dateLocale = language === 'pt' ? 'pt-BR' : 'en-US';
@@ -538,30 +528,13 @@ export function ArticleListPage() {
         </CardContent>
       </Card>
 
-      <AiPromptModal
+      <AiGenerateModal
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title={t('ai.generateArticleTitle')}
-        description={t('ai.generateArticleDescription')}
-        placeholder={t('ai.generateArticlePlaceholder')}
-        submitLabel={t('ai.generate')}
-        remaining={aiStatus.textRemaining}
-        busy={aiBusy}
-        onSubmit={handleGenerateArticle}
-      >
-        {aiStatus.imageEnabled && (
-          <label className="flex items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              checked={aiWithCover}
-              onChange={(e) => setAiWithCover(e.target.checked)}
-              disabled={aiBusy}
-              className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-            />
-            {t('ai.withCover')}
-          </label>
-        )}
-      </AiPromptModal>
+        status={aiStatus}
+        onAttempted={refreshAiStatus}
+        onGenerated={handleAiGenerated}
+      />
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal

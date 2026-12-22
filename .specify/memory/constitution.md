@@ -523,8 +523,8 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
 - Imagens: `abipesca-api` (backend), `abipesca-backoffice` (nginx servindo `backoffice/` em
   `/backoffice`; `/admin` redireciona) e `abipesca-app` (nginx servindo `app/` em `/app`). Cada uma tem
   `Dockerfile` e `nginx.conf` na pasta do componente (contexto de build = a pasta). Backoffice e app
-  são independentes: localmente cada um publica a sua porta (`BACKOFFICE_PORT`, padrão 80;
-  `APP_PORT`, padrão 8081), encaminha `/api/abipesca` para a API e depende só dela; o backoffice
+  são independentes: localmente cada um publica a sua porta (`BACKOFFICE_PORT`, padrão 3000;
+  `APP_PORT`, padrão 3001), encaminha `/api/abipesca` para a API e depende só dela; o backoffice
   **não** serve nem encaminha `/app`. Em produção o ingress roteia cada caminho direto para o seu
   serviço.
 - Secrets exclusivos do projeto no GitHub com prefixo `ABIPESCA` (ex.:

@@ -22,6 +22,24 @@ public static class ArticleQueries
             .Where(a => !a.Roles.Any() || (hasRoles && a.Roles.Any(r => readerRoles.Contains(r.RoleSlug))));
     }
 
+    /// <summary>
+    /// In-memory twin of <see cref="VisibleTo"/> for an already loaded article (roles must be loaded).
+    /// Keep both in sync: same published/due/role rule.
+    /// </summary>
+    public static bool IsVisibleTo(this Article? article, IReadOnlyCollection<string>? roles, DateTime now)
+    {
+        if (article == null || article.Status != ArticleStatus.Published || article.PublishedAt == null || article.PublishedAt > now)
+            return false;
+        if (article.Roles.Count == 0)
+            return true;
+        var readerRoles = roles ?? Array.Empty<string>();
+        return readerRoles.Count > 0 && article.Roles.Any(r => readerRoles.Contains(r.RoleSlug));
+    }
+
+    /// <summary>Published and already due (no role check).</summary>
+    public static bool IsPublishedAndDue(this Article? article, DateTime now) =>
+        article != null && article.Status == ArticleStatus.Published && article.PublishedAt != null && article.PublishedAt <= now;
+
     /// <summary>Scheduled articles whose publication date has arrived (used by the scheduler).</summary>
     public static Expression<Func<Article, bool>> DueForPublication(DateTime now) =>
         a => a.Status == ArticleStatus.Scheduled && a.PublishedAt != null && a.PublishedAt <= now;

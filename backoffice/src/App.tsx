@@ -24,6 +24,9 @@ import { ArticleListPage } from './pages/news/ArticleListPage';
 import { ArticleEditPage } from './pages/news/ArticleEditPage';
 import { CategoryPage } from './pages/news/CategoryPage';
 import { TagsPage } from './pages/news/TagsPage';
+import { AlertListPage } from './pages/alerts/AlertListPage';
+import { AlertEditPage } from './pages/alerts/AlertEditPage';
+import { AlertsProvider } from './Contexts/AlertsContext';
 import { NEWS_EDITOR_ROLE, ROUTES } from './lib/constants';
 
 function AppContent() {
@@ -31,6 +34,7 @@ function AppContent() {
     <NewsCategoriesProvider>
       <NewsTagsProvider>
       <NewsArticlesProvider>
+      <AlertsProvider>
         <Toaster position="bottom-right" richColors />
         <Routes>
           <Route element={<Layout />}>
@@ -57,11 +61,16 @@ function AppContent() {
             <Route path={ROUTES.CATEGORIES} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><CategoryPage /></ProtectedRoute>} />
             <Route path={ROUTES.TAGS} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><TagsPage /></ProtectedRoute>} />
 
+            {/* Alerts Protected Routes (same policy as news: editor or admin) */}
+            <Route path={ROUTES.ALERTS} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><AlertListPage /></ProtectedRoute>} />
+            <Route path={ROUTES.ALERTS_NEW} element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><AlertEditPage /></ProtectedRoute>} />
+            <Route path="/alerts/:id" element={<ProtectedRoute requireRole={NEWS_EDITOR_ROLE}><AlertEditPage /></ProtectedRoute>} />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
           </Route>
         </Routes>
+      </AlertsProvider>
       </NewsArticlesProvider>
       </NewsTagsProvider>
     </NewsCategoriesProvider>

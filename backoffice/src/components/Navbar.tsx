@@ -18,6 +18,7 @@ import {
   FileText,
   Search,
   ShieldCheck,
+  BellRing,
   Menu,
   X,
 } from 'lucide-react';
@@ -190,6 +191,7 @@ export function Navbar() {
   const dashboardActive = matchesPath(pathname, ROUTES.DASHBOARD);
   const newsActive = NEWS_PATHS.some((p) => matchesPath(pathname, p));
   const usersActive = USER_PATHS.some((p) => matchesPath(pathname, p));
+  const alertsActive = matchesPath(pathname, ROUTES.ALERTS);
 
   const handleNewsOpen = (open: boolean) => {
     setNewsOpen(open);
@@ -248,6 +250,18 @@ export function Navbar() {
                     onOpenChange={handleNewsOpen}
                     pathname={pathname}
                   />
+                )}
+
+                {/* Alerts (role "editor" or admin) */}
+                {canEditNews && (
+                  <Link
+                    to={ROUTES.ALERTS}
+                    aria-current={alertsActive ? 'page' : undefined}
+                    className={cn(linkBaseClass, alertsActive && activeLinkClass)}
+                  >
+                    <BellRing className="h-5 w-5" aria-hidden="true" />
+                    {t('navbar.alerts')}
+                  </Link>
                 )}
 
                 {/* Users Dropdown (Users + Roles) — admin only */}
@@ -337,6 +351,20 @@ export function Navbar() {
                         </Link>
                       );
                     })}
+                  </div>
+                )}
+
+                {canEditNews && (
+                  <div className="pt-3">
+                    <Link
+                      to={ROUTES.ALERTS}
+                      onClick={closeMobile}
+                      aria-current={alertsActive ? 'page' : undefined}
+                      className={mobileLinkClass(alertsActive)}
+                    >
+                      <BellRing aria-hidden="true" />
+                      {t('navbar.alerts')}
+                    </Link>
                   </div>
                 )}
 

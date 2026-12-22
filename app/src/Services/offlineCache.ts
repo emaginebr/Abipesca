@@ -5,12 +5,14 @@ import type { ArticleInfo, ArticleSummaryInfo, NewsPagedResult } from '../types/
  * - `conecta_feed_{categorySlug|all}`: first page of the feed per category + savedAt
  * - `conecta_article_{slug}`: last opened articles + savedAt, at most 20 (LRU)
  * - `conecta_user`: name/e-mail to open the app without internet
+ * - `conecta_alerts`: last page of the member's alerts (specs/013-member-alerts)
  * Everything is removed on logout (content may be restricted by role).
  */
 
 export const FEED_PREFIX = 'conecta_feed_';
 export const ARTICLE_PREFIX = 'conecta_article_';
 export const USER_KEY = 'conecta_user';
+export const ALERTS_KEY = 'conecta_alerts';
 export const MAX_CACHED_ARTICLES = 20;
 
 /** Stored envelope */
@@ -138,9 +140,19 @@ export const offlineCache = {
     return read<CachedUser>(USER_KEY)?.data ?? null;
   },
 
+  /** Stores the last list of the member's alerts */
+  saveAlerts<T>(feed: T): void {
+    write(ALERTS_KEY, fresh<T>(feed));
+  },
+
+  /** Reads the last list of the member's alerts */
+  getAlerts<T>(): Stored<T> | null {
+    return read<T>(ALERTS_KEY);
+  },
+
   /** Removes every cached item of the app (logout) */
   clear(): void {
-    [...keysWithPrefix(FEED_PREFIX), ...keysWithPrefix(ARTICLE_PREFIX), USER_KEY].forEach((key) =>
+    [...keysWithPrefix(FEED_PREFIX), ...keysWithPrefix(ARTICLE_PREFIX), USER_KEY, ALERTS_KEY].forEach((key) =>
       localStorage.removeItem(key),
     );
   },

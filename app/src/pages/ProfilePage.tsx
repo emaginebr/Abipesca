@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ChevronRight, Globe, KeyRound, LogOut, Mail } from 'lucide-react';
+import { Bell, ChevronRight, Globe, KeyRound, LogOut, Mail } from 'lucide-react';
+import { usePushStatus } from '../hooks/usePushStatus';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useSignOut } from '../Contexts/ConectaAuthProvider';
@@ -40,8 +41,62 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 );
 
 /**
- * Profile (prototype `ScreenProfile`) with real data only: name, e-mail, language, change password,
- * app version and sign out. Fake counters, company, plan, notifications and theme are not shown.
+ * "Notificações" on/off for this device (specs/013-member-alerts US2). Hidden when push is disabled
+ * on the server; disabled with an explanation when the device cannot receive push.
+ */
+const NotificationsRow = () => {
+  const { t } = useTranslation();
+  const { status, busy, enable, disable } = usePushStatus();
+
+  if (status === null || status === 'disabled') return null;
+
+  const on = status === 'subscribed';
+  const available = status === 'subscribed' || status === 'unsubscribed' || status === 'default';
+  const sub = available ? t('profile.notificationsSub') : t('profile.notificationsUnavailable');
+
+  const onToggle = async () => {
+    try {
+      if (on) {
+        await disable();
+        toast.success(t('push.disabled'));
+      } else {
+        const next = await enable();
+        if (next === 'subscribed') toast.success(t('push.enabled'));
+        else if (next === 'denied') toast.error(t('push.deniedTitle'), { description: t('push.deniedBody') });
+      }
+    } catch {
+      toast.error(t('push.failed'));
+    }
+  };
+
+  return (
+    <div className="flex min-h-[64px] items-center gap-3 px-4 py-3">
+      <RowIcon Icon={Bell} color="#FF9F1C" />
+      <RowText label={t('profile.notifications')} sub={sub} />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={t('profile.notifications')}
+        disabled={!available || busy}
+        onClick={() => void onToggle()}
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
+          on ? 'bg-conecta-verde-texto' : 'bg-conecta-cinza-60'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`inline-block size-5 rounded-full bg-white shadow-conecta-1 transition-transform duration-150 ${on ? 'translate-x-6' : 'translate-x-1'}`}
+        />
+      </button>
+    </div>
+  );
+};
+
+/**
+ * Profile (prototype `ScreenProfile`) with real data only: name, e-mail, language, notifications on
+ * this device, change password, app version and sign out. Fake counters, company, plan and theme are
+ * not shown.
  */
 export const ProfilePage = () => {
   const { t } = useTranslation();
@@ -95,6 +150,7 @@ export const ProfilePage = () => {
           <RowText label={t('profile.language')} sub={t('profile.languageName')} />
           <LangToggle />
         </div>
+        <NotificationsRow />
       </Group>
 
       <Group title={t('profile.about')}>

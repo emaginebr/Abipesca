@@ -6,6 +6,8 @@ import { authService } from '../Services/authService';
 import type { UserInfo } from '../types/auth';
 import { useAuth } from '../hooks/useAuth';
 import { newsService } from '../Services/newsService';
+import { alertService } from '../Services/alertService';
+import { pushService } from '../Services/pushService';
 import { offlineCache } from '../Services/offlineCache';
 import type { CachedUser } from '../Services/offlineCache';
 
@@ -29,7 +31,14 @@ const SessionSync = () => {
       offlineCache.clear();
       logout();
     });
-    return () => newsService.setOnUnauthorized(undefined);
+    alertService.setOnUnauthorized(() => {
+      offlineCache.clear();
+      logout();
+    });
+    return () => {
+      newsService.setOnUnauthorized(undefined);
+      alertService.setOnUnauthorized(undefined);
+    };
   }, [logout]);
 
   return null;
@@ -124,10 +133,14 @@ export const ConectaAuthProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
-/** Sign out from the app: drops the offline cache and the shared session */
+/**
+ * Sign out from the app: stops push on this device (best effort, with the token read before it is
+ * cleared — FR-016), drops the offline cache and the shared session
+ */
 export const useSignOut = (): (() => void) => {
   const { logout } = useAuth();
   return useCallback(() => {
+    void pushService.unsubscribe(authService.getToken());
     offlineCache.clear();
     logout();
   }, [logout]);

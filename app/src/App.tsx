@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { AppUpdateProvider } from './Contexts/AppUpdateContext';
 import { ConectaAuthProvider } from './Contexts/ConectaAuthProvider';
 import { NewsProvider } from './Contexts/NewsContext';
+import { AlertsProvider } from './Contexts/AlertsContext';
 import i18n from './i18n';
 import { AppRoutes } from './routes';
 
@@ -20,9 +21,11 @@ export const App = () => (
     <AppUpdateProvider>
       <ConectaAuthProvider>
         <NewsProvider>
-          <BrowserRouter basename={BASENAME}>
-            <AppRoutes />
-          </BrowserRouter>
+          <AlertsProvider>
+            <BrowserRouter basename={BASENAME}>
+              <AppRoutes />
+            </BrowserRouter>
+          </AlertsProvider>
         </NewsProvider>
       </ConectaAuthProvider>
       <Toaster

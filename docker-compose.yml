@@ -60,7 +60,7 @@ services:
     container_name: abipesca-app
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-8081}:80"
+      - "${APP_PORT:-3001}:80"
     depends_on:
       - abipesca-api
     networks:
@@ -73,7 +73,7 @@ services:
     container_name: abipesca-backoffice
     restart: unless-stopped
     ports:
-      - "${BACKOFFICE_PORT:-80}:80"
+      - "${BACKOFFICE_PORT:-3000}:80"
     depends_on:
       - abipesca-api
     networks:

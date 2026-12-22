@@ -59,11 +59,11 @@ docker-compose down                      # Stop all services
 ## Architecture
 
 ```
-abipesca-backoffice (nginx, local :80 = BACKOFFICE_PORT)
+abipesca-backoffice (nginx, local :3000 = BACKOFFICE_PORT)
 ├── /backoffice  → React SPA admin panel from backoffice/ (/admin → 301 /backoffice, / → /backoffice/)
 └── /api/abipesca/ → abipesca-api:8080
 
-abipesca-app (nginx, local :8081 = APP_PORT)
+abipesca-app (nginx, local :3001 = APP_PORT)
 ├── /app         → ABIPESCA Conecta PWA for members, from app/ (/ → /app/)
 └── /api/abipesca/ → abipesca-api:8080
 
@@ -128,10 +128,10 @@ The API uses:
 
 Each front-end has its own image (Dockerfile + nginx.conf in its folder, build context = the folder):
 - `app/Dockerfile` → container `abipesca-app`: builds the PWA and serves it under `/app/` on its own port
-  (`APP_PORT`, default 8081); proxies `/api/abipesca/` → `abipesca-api`; build arg `VITE_APP_VERSION`
+  (`APP_PORT`, default 3001); proxies `/api/abipesca/` → `abipesca-api`; build arg `VITE_APP_VERSION`
   from the `APP_VERSION` shell/CI variable
 - `backoffice/Dockerfile` → container `abipesca-backoffice`: builds the panel and serves `/backoffice/` on
-  its own port (`BACKOFFICE_PORT`, default 80); proxies `/api/abipesca/` → `abipesca-api`, redirects
+  its own port (`BACKOFFICE_PORT`, default 3000); proxies `/api/abipesca/` → `abipesca-api`, redirects
   `/admin` and `/`; does **not** serve `/app`
 - Each front-end can be built, started and stopped without the other (`depends_on` only the API).
   Locally the different ports mean separate localStorage, so the login is not shared between

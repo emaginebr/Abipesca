@@ -13,8 +13,8 @@ docker compose up -d --build abipesca-backoffice   # só o backoffice
 
 | Front-end | Endereço local | Porta (`.env`) |
 |-----------|----------------|----------------|
-| Backoffice (painel) | http://localhost/backoffice/ | `BACKOFFICE_PORT` (padrão 80) |
-| App ABIPESCA Conecta (PWA) | http://localhost:8081/app/ | `APP_PORT` (padrão 8081) |
+| Backoffice (painel) | http://localhost:3000/backoffice/ | `BACKOFFICE_PORT` (padrão 3000) |
+| App ABIPESCA Conecta (PWA) | http://localhost:3001/app/ | `APP_PORT` (padrão 3001) |
 
 Os dois são independentes: cada um encaminha `/api/abipesca` para a API e funciona com o outro parado.
 Como as portas são diferentes, o login feito em um não vale no outro no ambiente local.

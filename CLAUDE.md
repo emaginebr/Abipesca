@@ -116,6 +116,15 @@ The API uses:
   category, tags and optional cover stored in S3 — and never saves; the editor saves it from the form);
   policy `NewsEditor`, per-user daily quota (`Ai__DailyTextLimit`/`Ai__DailyImageLimit`) logged in `ai_generations`;
   429 quota, 502 provider failure, 503 disabled. Backoffice only (app Conecta and mobile untouched)
+- Alerts module (spec 013): tables `alerts`, `push_subscriptions`, `alert_reads` (migration `AddAlerts`); kinds
+  Standalone/Article/External, icon/color from fixed catalogs (`AlertCatalog`). Editor routes `/news/alerts` (policy
+  `NewsEditor`, published on create; kind Article needs a published article); article form `alert` field creates at most
+  one Pending alert per article, released when the article is published. Member routes `GET /me/alerts` (90 days,
+  `isNew`/`unreadCount`), `GET /me/alerts/unread-count`, `POST /me/alerts/read`, `POST|DELETE /me/push-subscriptions`;
+  anonymous `GET /push/config`. `AlertsWorker` (`Alerts__WorkerIntervalSeconds`, default 15) releases pending alerts and
+  sends Web Push (VAPID, `Lib.Net.Http.WebPush`) once per alert (conditional claim on `push_sent_at`); 404/410 removes
+  the subscription. Config `Push:VapidPublicKey`/`Push:Subject` in appsettings, secret `PUSH__VAPIDPRIVATEKEY`
+  (`Push__VapidPrivateKey`); push disabled when either key is empty
 - **Never** reference NAuth, zTools, NNews or Bazzuca from `backend/`, `backoffice/`, `app/` or `mobile/`
 
 ### Database

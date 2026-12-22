@@ -1,4 +1,5 @@
 using Abipesca.Domain.Ai;
+using Abipesca.Domain.Alerts;
 using Abipesca.Domain.Models;
 using Abipesca.Domain.News;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,11 @@ public class AbipescaContext : DbContext
 
     // AI generations (quota + audit)
     public DbSet<AiGeneration> AiGenerations => Set<AiGeneration>();
+
+    // Member alerts + Web Push
+    public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<AlertRead> AlertReads => Set<AlertRead>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -88,6 +94,7 @@ public class AbipescaContext : DbContext
         });
 
         ConfigureNews(modelBuilder);
+        ConfigureAlerts(modelBuilder);
 
         modelBuilder.Entity<AiGeneration>(entity =>
         {
@@ -188,6 +195,64 @@ public class AbipescaContext : DbContext
             entity.Property(e => e.RoleSlug).HasColumnName("role_slug").HasMaxLength(80);
             entity.HasOne(e => e.Article).WithMany(a => a.Roles).HasForeignKey(e => e.ArticleId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_news_article_role_article");
+        });
+    }
+
+    private static void ConfigureAlerts(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Alert>(entity =>
+        {
+            entity.ToTable("alerts");
+            entity.HasKey(e => e.AlertId).HasName("alerts_pkey");
+            entity.Property(e => e.AlertId).HasColumnName("alert_id").UseIdentityByDefaultColumn();
+            entity.Property(e => e.Kind).HasColumnName("kind").HasConversion<int>().IsRequired();
+            entity.Property(e => e.Source).HasColumnName("source").HasConversion<int>().IsRequired();
+            entity.Property(e => e.Message).HasColumnName("message").HasMaxLength(AlertCatalog.MESSAGE_MAX_LENGTH).IsRequired();
+            entity.Property(e => e.Icon).HasColumnName("icon").HasMaxLength(AlertCatalog.ICON_MAX_LENGTH).IsRequired();
+            entity.Property(e => e.Color).HasColumnName("color").HasMaxLength(AlertCatalog.COLOR_MAX_LENGTH).IsRequired();
+            entity.Property(e => e.ArticleId).HasColumnName("article_id");
+            entity.Property(e => e.ExternalUrl).HasColumnName("external_url").HasMaxLength(AlertCatalog.EXTERNAL_URL_MAX_LENGTH);
+            entity.Property(e => e.Status).HasColumnName("status").HasConversion<int>().IsRequired();
+            entity.Property(e => e.PublishedAt).HasColumnName("published_at").HasColumnType("timestamp without time zone");
+            entity.Property(e => e.PushSentAt).HasColumnName("push_sent_at").HasColumnType("timestamp without time zone");
+            entity.Property(e => e.AuthorId).HasColumnName("author_id");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp without time zone");
+            entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp without time zone");
+            entity.HasIndex(e => new { e.Status, e.PublishedAt }).HasDatabaseName("ix_alerts_status_published_at");
+            entity.HasIndex(e => e.ArticleId).IsUnique().HasFilter("source = 2").HasDatabaseName("ux_alerts_article_source");
+            entity.HasIndex(e => e.PushSentAt).HasFilter("status = 2 AND push_sent_at IS NULL").HasDatabaseName("ix_alerts_push_pending");
+            entity.HasOne(e => e.Article).WithMany().HasForeignKey(e => e.ArticleId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_alert_article");
+            entity.HasOne(e => e.Author).WithMany().HasForeignKey(e => e.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_alert_author");
+        });
+
+        modelBuilder.Entity<PushSubscription>(entity =>
+        {
+            entity.ToTable("push_subscriptions");
+            entity.HasKey(e => e.PushSubscriptionId).HasName("push_subscriptions_pkey");
+            entity.Property(e => e.PushSubscriptionId).HasColumnName("push_subscription_id").UseIdentityByDefaultColumn();
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Endpoint).HasColumnName("endpoint").HasMaxLength(2048).IsRequired();
+            entity.Property(e => e.P256dh).HasColumnName("p256dh").HasMaxLength(256).IsRequired();
+            entity.Property(e => e.Auth).HasColumnName("auth").HasMaxLength(128).IsRequired();
+            entity.Property(e => e.UserAgent).HasColumnName("user_agent").HasMaxLength(512);
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp without time zone");
+            entity.Property(e => e.LastSuccessAt).HasColumnName("last_success_at").HasColumnType("timestamp without time zone");
+            entity.HasIndex(e => e.Endpoint).IsUnique().HasDatabaseName("ux_push_subscriptions_endpoint");
+            entity.HasIndex(e => e.UserId).HasDatabaseName("ix_push_subscriptions_user_id");
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_push_subscription_user");
+        });
+
+        modelBuilder.Entity<AlertRead>(entity =>
+        {
+            entity.ToTable("alert_reads");
+            entity.HasKey(e => e.UserId).HasName("alert_reads_pkey");
+            entity.Property(e => e.UserId).HasColumnName("user_id").ValueGeneratedNever();
+            entity.Property(e => e.LastReadAt).HasColumnName("last_read_at").HasColumnType("timestamp without time zone");
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_alert_read_user");
         });
     }
 }

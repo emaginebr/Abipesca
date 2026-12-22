@@ -1,4 +1,5 @@
 using Abipesca.Application.Validators.News;
+using Abipesca.Domain.Alerts.Services;
 using Abipesca.Domain.Exceptions;
 using Abipesca.Domain.Models;
 using Abipesca.Domain.News;
@@ -22,6 +23,7 @@ public class ArticleServiceTests
     private readonly Mock<ICategoryService> _categoryService = new();
     private readonly Mock<INewsImageService> _images = new();
     private readonly Mock<IHtmlSanitizerAppService> _sanitizer = new();
+    private readonly Mock<IAlertService> _alerts = new();
     private readonly ArticleService _sut;
     private Article? _saved;
 
@@ -42,7 +44,7 @@ public class ArticleServiceTests
         _articles.Setup(a => a.GetByIdAsync(99)).ReturnsAsync(() => _saved);
 
         _sut = new ArticleService(_articles.Object, _categories.Object, _roles.Object, _tags.Object, _categoryService.Object,
-            _images.Object, _sanitizer.Object, new ArticleInsertInfoValidator(), new ArticleUpdateInfoValidator(),
+            _images.Object, _sanitizer.Object, _alerts.Object, new ArticleInsertInfoValidator(), new ArticleUpdateInfoValidator(),
             new ArticleQueryValidator(), new PublicArticleQueryValidator(), new FixedTimeProvider(NOW),
             NullLogger<ArticleService>.Instance);
     }

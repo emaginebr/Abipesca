@@ -39,6 +39,7 @@ services:
       - S3__AccessKey=${S3__ACCESSKEY}
       - S3__SecretKey=${S3__SECRETKEY}
       - Ai__ApiKey=${AI__APIKEY}
+      - Push__VapidPrivateKey=${PUSH__VAPIDPRIVATEKEY}
     depends_on:
       postgres:
         condition: service_healthy

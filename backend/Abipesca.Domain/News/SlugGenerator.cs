@@ -12,7 +12,7 @@ public static class SlugGenerator
 
     /// <summary>Literal segments of /news/... routes: an article with one of these slugs would be unreachable.</summary>
     public static readonly IReadOnlySet<string> RESERVED_ARTICLE_SLUGS =
-        new HashSet<string>(StringComparer.Ordinal) { "articles", "categories", "tags", "images" };
+        new HashSet<string>(StringComparer.Ordinal) { "articles", "categories", "tags", "images", "alerts" };
 
     /// <summary>Lowercase, no accents, anything outside [a-z0-9] becomes "-", collapsed and trimmed, cut at maxLength.</summary>
     public static string Normalize(string? text, int maxLength)

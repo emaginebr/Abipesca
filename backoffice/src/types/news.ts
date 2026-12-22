@@ -1,5 +1,7 @@
 /** News Types — contract of the Abipesca API news module (/news/articles, /news/categories, /news/tags, /news/images). */
 
+import type { ArticleAlertInfo, ArticleAlertInput } from './alerts';
+
 export type { RoleInfo } from './auth';
 
 /** Paged result of the news module (backend PagedResult<T>) */
@@ -72,6 +74,8 @@ export interface ArticleInfo extends ArticleSummaryInfo {
   createdAt: string;
   updatedAt: string;
   coverImageKey: string | null;
+  /** Automatic alert of the article (feature 013); null when none */
+  alert?: ArticleAlertInfo | null;
 }
 
 /** Create / update body. Tags are titles (created on the fly by the backend); roles are role slugs. */
@@ -85,6 +89,8 @@ export interface ArticleInsertInfo {
   coverImageKey: string | null;
   tags: string[];
   roles: string[];
+  /** "Criar alerta para esta notícia": null removes a still-pending automatic alert */
+  alert?: ArticleAlertInput | null;
 }
 
 /** Body of POST /news/articles/{id}/publish — null publishes now, a future date schedules. */

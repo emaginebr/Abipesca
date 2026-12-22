@@ -92,6 +92,9 @@ export default defineConfig(({ mode }) => {
           navigateFallbackAllowlist: [/^\/app(\/|$)/],
           navigateFallbackDenylist: [/^\/api\//, /^\/backoffice(\/|$)/, /^\/admin(\/|$)/, /^\/health/, /^\/healthz/, /^\/swagger/],
           cleanupOutdatedCaches: true,
+          // Web Push handlers (push + notificationclick), resolved next to sw.js → /app/push-sw.js
+          // (specs/013-member-alerts research D7). The API is still never cached by the SW.
+          importScripts: ['push-sw.js'],
         },
         manifest: {
           id: BASE,

@@ -3,6 +3,8 @@ using System.Threading.RateLimiting;
 using Abipesca.Application.Jobs;
 using Abipesca.Application.Validators;
 using Abipesca.Domain.Ai;
+using Abipesca.Domain.Alerts;
+using Abipesca.Domain.Alerts.Services;
 using Abipesca.Domain.Ai.Services;
 using Abipesca.Domain.Interfaces;
 using Abipesca.Domain.Models;
@@ -83,6 +85,7 @@ public static class Startup
         services.AddScoped<IRoleService, RoleService>();
 
         services.AddAbipescaNews(configuration);
+        services.AddAbipescaAlerts(configuration);
         services.AddAbipescaAi(configuration);
 
         services.AddAbipescaAuthentication(configuration);
@@ -94,6 +97,27 @@ public static class Startup
     /// AI (OpenAI-compatible, Qwen): settings, provider client, generation log and AiService.
     /// Always registered; AiService answers 503 while Ai:ApiKey is empty. Timeouts are per call (AiSettings).
     /// </summary>
+    /// <summary>
+    /// Member alerts + Web Push: settings (Push:VapidPrivateKey only from env Push__VapidPrivateKey), repositories,
+    /// services, the VAPID sender (disabled when a key is empty) and the AlertsWorker.
+    /// </summary>
+    public static IServiceCollection AddAbipescaAlerts(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AlertsSettings>(configuration.GetSection(AlertsSettings.SECTION));
+        services.Configure<PushSettings>(configuration.GetSection(PushSettings.SECTION));
+
+        services.AddScoped<IAlertRepository<Alert>, AlertRepository>();
+        services.AddScoped<IPushSubscriptionRepository<PushSubscription>, PushSubscriptionRepository>();
+        services.AddScoped<IAlertReadRepository, AlertReadRepository>();
+        services.AddHttpClient(WebPushAppService.HTTP_CLIENT_NAME, client => client.Timeout = WebPushAppService.SEND_TIMEOUT);
+        services.AddSingleton<IWebPushAppService, WebPushAppService>();
+        services.AddScoped<IAlertService, AlertService>();
+        services.AddScoped<IPushSubscriptionService, PushSubscriptionService>();
+
+        services.AddHostedService<AlertsWorker>();
+        return services;
+    }
+
     public static IServiceCollection AddAbipescaAi(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<AiSettings>(configuration.GetSection(AiSettings.SECTION));

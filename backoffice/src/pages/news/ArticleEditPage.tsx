@@ -17,6 +17,8 @@ import {
   Send,
   CalendarClock,
   Sparkles,
+  BellRing,
+  CheckCircle2,
 } from 'lucide-react';
 import { ADMIN_NAMESPACE } from '../../i18n';
 import { ROUTES } from '../../lib/constants';
@@ -32,6 +34,7 @@ import {
   inputClass as baseInputClass,
   labelClass as baseLabelClass,
   hintClass,
+  checkboxClass,
 } from '../../components/auth/FormControls';
 import { useNewsArticles } from '../../hooks/useNewsArticles';
 import { useNewsCategories } from '../../hooks/useNewsCategories';
@@ -51,6 +54,13 @@ import {
   type RoleInfo,
   type TagInfo,
 } from '../../types/news';
+import { ALERT_MESSAGE_MAX, AlertKind, AlertStatus, type ArticleAlertInput } from '../../types/alerts';
+import { DEFAULT_ALERT_COLOR, DEFAULT_ALERT_ICON } from '../../lib/alertVisuals';
+import { sanitizeAlertMessage, validateAlertCore } from '../../lib/alertValidation';
+import type { AlertFieldErrors } from '../../Services/alertService';
+import { AlertIconColorPicker } from '../../components/alerts/AlertIconColorPicker';
+import { AlertBadge } from '../../components/alerts/AlertPreview';
+import { useLanguage } from '../../Contexts/LanguageContext';
 
 const MAX_TAGS = 10;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -86,7 +96,15 @@ interface FormState {
   tags: string[];
   roles: string[];
   publishDate: string;
+  /** "Criar alerta para esta notícia" */
+  alertEnabled: boolean;
+  alertMessage: string;
+  alertIcon: string;
+  alertColor: string;
 }
+
+/** Alert message pre-filled from the title (single line, at most ALERT_MESSAGE_MAX characters). */
+const alertMessageFromTitle = (title: string) => sanitizeAlertMessage(title).trim().slice(0, ALERT_MESSAGE_MAX);
 
 const EMPTY_FORM: FormState = {
   title: '',
@@ -99,6 +117,10 @@ const EMPTY_FORM: FormState = {
   tags: [],
   roles: [],
   publishDate: '',
+  alertEnabled: false,
+  alertMessage: '',
+  alertIcon: DEFAULT_ALERT_ICON,
+  alertColor: DEFAULT_ALERT_COLOR,
 };
 
 function formFromArticle(article: ArticleInfo): FormState {
@@ -116,6 +138,10 @@ function formFromArticle(article: ArticleInfo): FormState {
       article.status === ArticleStatus.Scheduled && article.publishedAt
         ? toLocalInputValue(new Date(article.publishedAt))
         : '',
+    alertEnabled: Boolean(article.alert),
+    alertMessage: article.alert?.message ?? alertMessageFromTitle(article.title),
+    alertIcon: article.alert?.icon ?? DEFAULT_ALERT_ICON,
+    alertColor: article.alert?.color ?? DEFAULT_ALERT_COLOR,
   };
 }
 
@@ -146,6 +172,11 @@ export function ArticleEditPage() {
 
   const quillRef = useRef<ReactQuill | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Alert of the article
+  const { language } = useLanguage();
+  const [alertErrors, setAlertErrors] = useState<AlertFieldErrors>({});
+  const alertMessageEditedRef = useRef(false);
 
   // AI (hidden when the backend reports it disabled)
   const { status: aiStatus, refresh: refreshAiStatus } = useAiStatus();
@@ -187,6 +218,8 @@ export function ArticleEditPage() {
       const loaded = await getArticle(articleId);
       setArticle(loaded);
       setForm(formFromArticle(loaded));
+      // A saved alert keeps its own message; otherwise it follows the title until edited by hand.
+      alertMessageEditedRef.current = Boolean(loaded.alert);
     } catch (err) {
       setLoadError(getApiErrorMessage(err, t, 'articles.failedToLoadArticle'));
     } finally {
@@ -405,12 +438,50 @@ export function ArticleEditPage() {
     return errors;
   };
 
+  // --- Alert of the article ("Criar alerta para esta notícia") ---
+
+  /** The automatic alert was already published: it is never re-sent, the section becomes read-only. */
+  const alertSent = article?.alert && article.alert.status === AlertStatus.Published ? article.alert : null;
+
+  const setAlertMessage = (value: string) => {
+    alertMessageEditedRef.current = true;
+    setField('alertMessage', sanitizeAlertMessage(value).slice(0, ALERT_MESSAGE_MAX));
+    setAlertErrors((prev) => ({ ...prev, message: undefined }));
+  };
+
+  const toggleAlert = (enabled: boolean) => {
+    setForm((prev) => ({
+      ...prev,
+      alertEnabled: enabled,
+      alertMessage: enabled && !prev.alertMessage.trim() ? alertMessageFromTitle(prev.title) : prev.alertMessage,
+    }));
+    if (!enabled) setAlertErrors({});
+  };
+
+  // Keeps the alert message in sync with the title until the editor changes it by hand.
+  useEffect(() => {
+    if (!form.alertEnabled || alertMessageEditedRef.current || alertSent) return;
+    const next = alertMessageFromTitle(form.title);
+    if (next !== form.alertMessage) setForm((prev) => ({ ...prev, alertMessage: next }));
+  }, [form.title, form.alertEnabled, form.alertMessage, alertSent]);
+
+  const buildAlertPayload = (): ArticleAlertInput | null => {
+    if (alertSent) return { message: alertSent.message, icon: alertSent.icon, color: alertSent.color };
+    if (!form.alertEnabled) return null;
+    return { message: form.alertMessage.trim(), icon: form.alertIcon, color: form.alertColor };
+  };
+
   const handleSave = async (publish: boolean) => {
     const localErrors = validate();
     if (publish && form.publishDate && !isFutureDate) {
       localErrors.general = [t('articles.scheduleDateFuture')];
     }
-    if (Object.keys(localErrors).length > 0) {
+    const localAlertErrors: AlertFieldErrors =
+      form.alertEnabled && !alertSent
+        ? validateAlertCore({ message: form.alertMessage, icon: form.alertIcon, color: form.alertColor }, t)
+        : {};
+    setAlertErrors(localAlertErrors);
+    if (Object.keys(localErrors).length > 0 || Object.keys(localAlertErrors).length > 0) {
       setFieldErrors(localErrors);
       toast.error(t('articles.fixErrors'));
       return;
@@ -426,6 +497,7 @@ export function ArticleEditPage() {
       coverImageKey: form.coverImageKey,
       tags: form.tags,
       roles: form.roles,
+      alert: buildAlertPayload(),
     };
 
     setSaving(true);
@@ -449,6 +521,7 @@ export function ArticleEditPage() {
       if (isEditMode) {
         setArticle(saved);
         setForm(formFromArticle(saved));
+        alertMessageEditedRef.current = Boolean(saved.alert);
       } else {
         navigate(ROUTES.ARTICLES_EDIT(String(saved.articleId)), { replace: true });
       }
@@ -843,6 +916,110 @@ export function ArticleEditPage() {
                 <p className={cn(hintClass, 'mt-1.5')}>{t('articles.rolesHint')}</p>
                 <FieldError field="roles" />
               </div>
+
+              {/* Alert of the article (feature 013) */}
+              <section
+                aria-labelledby="article-alert-heading"
+                className="overflow-hidden rounded-xl border border-border bg-muted/30"
+              >
+                <div className="h-1 bg-gradient-to-r from-brand-teal-logo to-brand-gold" aria-hidden="true" />
+                <div className="space-y-5 p-5">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-primary">
+                      <BellRing className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 id="article-alert-heading" className="font-display text-lg font-semibold text-foreground">
+                        {t('articleAlert.title')}
+                      </h2>
+                      <p className={hintClass}>{t('articleAlert.description')}</p>
+                    </div>
+                  </div>
+
+                  {alertSent ? (
+                    <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-4" role="status">
+                      <AlertBadge icon={alertSent.icon} color={alertSent.color} />
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-base font-semibold text-foreground">
+                          <CheckCircle2 className="h-5 w-5 text-brand-teal-logo" aria-hidden="true" />
+                          {t('articleAlert.sentAt', {
+                            date: alertSent.publishedAt
+                              ? new Date(alertSent.publishedAt).toLocaleString(language === 'pt' ? 'pt-BR' : 'en-US', {
+                                  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                                })
+                              : '—',
+                          })}
+                        </p>
+                        <p className="mt-1 break-words text-base text-muted-foreground">{alertSent.message}</p>
+                        <p className={cn(hintClass, 'mt-1')}>{t('articleAlert.sentHint')}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={form.alertEnabled}
+                          onChange={(e) => toggleAlert(e.target.checked)}
+                          className={checkboxClass}
+                        />
+                        <span className="text-base font-medium text-foreground">{t('articleAlert.enable')}</span>
+                      </label>
+
+                      {form.alertEnabled && (
+                        <div className="space-y-5">
+                          <p className={hintClass}>{t('articleAlert.whenHint')}</p>
+                          <div>
+                            <label htmlFor="article-alert-message" className={labelClass}>
+                              {t('alerts.fieldMessage')}
+                            </label>
+                            <textarea
+                              id="article-alert-message"
+                              rows={2}
+                              value={form.alertMessage}
+                              onChange={(e) => setAlertMessage(e.target.value)}
+                              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                              maxLength={ALERT_MESSAGE_MAX}
+                              aria-invalid={Boolean(alertErrors.message)}
+                              aria-describedby="article-alert-message-count"
+                              className={cn(inputClass(Boolean(alertErrors.message)), 'resize-none')}
+                            />
+                            <div className="mt-1.5 flex items-start justify-between gap-3">
+                              <p className={hintClass}>{t('alerts.messageHint')}</p>
+                              <p
+                                id="article-alert-message-count"
+                                className={cn(
+                                  hintClass,
+                                  'shrink-0 tabular-nums',
+                                  form.alertMessage.length >= ALERT_MESSAGE_MAX && 'font-semibold text-brand-gold-ink',
+                                )}
+                              >
+                                {form.alertMessage.length}/{ALERT_MESSAGE_MAX}
+                              </p>
+                            </div>
+                            {alertErrors.message?.map((m) => (
+                              <p key={m} className="mt-1 flex items-center gap-1.5 text-xs font-medium text-destructive" role="alert">
+                                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                {m}
+                              </p>
+                            ))}
+                          </div>
+                          <AlertIconColorPicker
+                            icon={form.alertIcon}
+                            color={form.alertColor}
+                            onIconChange={(value) => { setField('alertIcon', value); setAlertErrors((p) => ({ ...p, icon: undefined })); }}
+                            onColorChange={(value) => { setField('alertColor', value); setAlertErrors((p) => ({ ...p, color: undefined })); }}
+                            message={form.alertMessage}
+                            kind={AlertKind.Article}
+                            iconError={alertErrors.icon?.[0] ?? null}
+                            colorError={alertErrors.color?.[0] ?? null}
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </section>
 
               {/* Actions */}
               <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-3 rounded-b-xl border-t border-border bg-card/95 px-5 py-4 backdrop-blur sm:flex-row sm:justify-end md:-mx-8 md:-mb-8 md:px-8">

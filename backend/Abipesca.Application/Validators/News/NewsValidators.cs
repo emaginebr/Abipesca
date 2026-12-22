@@ -1,3 +1,4 @@
+using Abipesca.Application.Validators.Alerts;
 using Abipesca.Domain.News;
 using Abipesca.DTO.News;
 using FluentValidation;
@@ -45,6 +46,7 @@ public class ArticleInsertInfoValidator : AbstractValidator<ArticleInsertInfo>
         RuleFor(x => x.Roles).NotNull().WithMessage("A lista de papéis é obrigatória.");
         RuleForEach(x => x.Roles)
             .Must(r => !string.IsNullOrWhiteSpace(r) && r.Trim().Length <= 80).WithMessage("Papel inválido.");
+        RuleFor(x => x.Alert!).SetValidator(new ArticleAlertInsertInfoValidator()).When(x => x.Alert != null);
     }
 }
 

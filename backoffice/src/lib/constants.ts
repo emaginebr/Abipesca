@@ -24,6 +24,11 @@ export const ROUTES = {
   CATEGORIES: '/categories',
   TAGS: '/tags',
 
+  // Alerts for members (own backend /news/alerts)
+  ALERTS: '/alerts',
+  ALERTS_NEW: '/alerts/new',
+  ALERTS_EDIT: (id: string) => `/alerts/${id}`,
+
 } as const;
 
 /** Role slug that grants access to the news module (admins always pass). */

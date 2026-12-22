@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { authService } from '../Services/authService';
 import { newsService } from '../Services/newsService';
+import { alertService } from '../Services/alertService';
 import type {
   AuthResult,
   ChangePasswordInfo,
@@ -58,9 +59,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     authService.setOnUnauthorized(logout);
     newsService.setOnUnauthorized(logout);
+    alertService.setOnUnauthorized(logout);
     return () => {
       authService.setOnUnauthorized(undefined);
       newsService.setOnUnauthorized(undefined);
+      alertService.setOnUnauthorized(undefined);
     };
   }, [logout]);
 

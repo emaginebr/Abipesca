@@ -8,6 +8,7 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { FeedPage } from './pages/FeedPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { AlertsPage } from './pages/AlertsPage';
 import { SplashPage } from './pages/SplashPage';
 import { WelcomePage } from './pages/WelcomePage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
@@ -16,7 +17,7 @@ import { RegisterPage } from './pages/auth/RegisterPage';
 
 /**
  * Routes of the app under /app/ (contracts/app.md): / · /login · /register · /forgot-password ·
- * /welcome · /feed · /news/:slug · /explore · /profile · /change-password
+ * /welcome · /feed · /news/:slug · /explore · /alerts · /profile · /change-password
  */
 export const AppRoutes = () => (
   <Routes>
@@ -38,6 +39,7 @@ export const AppRoutes = () => (
       <Route element={<TabLayout />}>
         <Route path="feed" element={<FeedPage />} />
         <Route path="explore" element={<ExplorePage />} />
+        <Route path="alerts" element={<AlertsPage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>
     </Route>

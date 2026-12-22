@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Abipesca.Domain.Alerts.Services;
 using Abipesca.Domain.Exceptions;
 using Abipesca.Domain.Models;
 using Abipesca.DTO.Common;
@@ -28,6 +29,7 @@ public class ArticleService : IArticleService
     private readonly ICategoryService _categoryService;
     private readonly INewsImageService _imageService;
     private readonly IHtmlSanitizerAppService _sanitizer;
+    private readonly IAlertService _alertService;
     private readonly IValidator<ArticleInsertInfo> _insertValidator;
     private readonly IValidator<ArticleUpdateInfo> _updateValidator;
     private readonly IValidator<ArticleQuery> _queryValidator;
@@ -43,6 +45,7 @@ public class ArticleService : IArticleService
         ICategoryService categoryService,
         INewsImageService imageService,
         IHtmlSanitizerAppService sanitizer,
+        IAlertService alertService,
         IValidator<ArticleInsertInfo> insertValidator,
         IValidator<ArticleUpdateInfo> updateValidator,
         IValidator<ArticleQuery> queryValidator,
@@ -57,6 +60,7 @@ public class ArticleService : IArticleService
         _categoryService = categoryService;
         _imageService = imageService;
         _sanitizer = sanitizer;
+        _alertService = alertService;
         _insertValidator = insertValidator;
         _updateValidator = updateValidator;
         _queryValidator = queryValidator;
@@ -88,7 +92,7 @@ public class ArticleService : IArticleService
     }
 
     public async Task<ArticleInfo> GetByIdAsync(long articleId) =>
-        await ToInfoAsync(await LoadAsync(articleId));
+        await ToAdminInfoAsync(await LoadAsync(articleId));
 
     public async Task<ArticleInfo> InsertAsync(ArticleInsertInfo info, long authorId)
     {
@@ -108,6 +112,8 @@ public class ArticleService : IArticleService
             await _articleRepository.InsertAsync(article);
         }
         _logger.LogInformation("News article {ArticleId} created by user {UserId}", article.ArticleId, authorId);
+        if (info.Alert != null)
+            await _alertService.UpsertForArticleAsync(article.ArticleId, info.Alert, authorId);
         return await GetByIdAsync(article.ArticleId);
     }
 
@@ -125,7 +131,9 @@ public class ArticleService : IArticleService
         }
         article.UpdatedAt = Now;
         await _articleRepository.UpdateAsync(article);
-        return await ToInfoAsync(article);
+        // The form always sends the checkbox state: null removes a pending alert; a published one is never touched.
+        await _alertService.UpsertForArticleAsync(articleId, info.Alert, article.AuthorId);
+        return await ToAdminInfoAsync(article);
     }
 
     public Task<ArticleInfo> PublishAsync(long articleId, DateTime? publishedAt) =>
@@ -192,7 +200,18 @@ public class ArticleService : IArticleService
         transition(article);
         await _articleRepository.UpdateAsync(article);
         _logger.LogInformation("News article {ArticleId}: {From} → {To}", articleId, previous, article.Status);
-        return await ToInfoAsync(article);
+        // Published now: its pending alert (if any) is released at once (push goes out through the AlertsWorker).
+        if (article.Status == ArticleStatus.Published)
+            await _alertService.ReleaseForArticleAsync(articleId);
+        return await ToAdminInfoAsync(article);
+    }
+
+    /// <summary>Admin view: the article plus its automatic alert (pending or published).</summary>
+    private async Task<ArticleInfo> ToAdminInfoAsync(Article article)
+    {
+        var info = await ToInfoAsync(article);
+        info.Alert = await _alertService.GetForArticleAsync(article.ArticleId);
+        return info;
     }
 
     /// <summary>Fields shared by create/update: category, roles, tags (created on the fly), sanitized content, summary.</summary>

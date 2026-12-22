@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Abipesca.DTO.Alerts;
 
 namespace Abipesca.DTO.News;
 
@@ -46,6 +47,8 @@ public class ArticleInfo : ArticleSummaryInfo
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("coverImageKey")] public string? CoverImageKey { get; set; }
+    /// <summary>Automatic alert of this article (pending until publication); null when there is none.</summary>
+    [JsonPropertyName("alert")] public ArticleAlertInfo? Alert { get; set; }
 }
 
 /// <summary>Create body. Status always starts Draft; the author comes from the session.</summary>
@@ -60,6 +63,11 @@ public class ArticleInsertInfo
     [JsonPropertyName("coverImageKey")] public string? CoverImageKey { get; set; }
     [JsonPropertyName("tags")] public List<string> Tags { get; set; } = new();
     [JsonPropertyName("roles")] public List<string> Roles { get; set; } = new();
+    /// <summary>
+    /// "Create alert for this article". Non-null = create/update the article's alert (pending until the article is
+    /// published); null = no alert (on update, removes a still-pending one; an already-published alert is kept).
+    /// </summary>
+    [JsonPropertyName("alert")] public ArticleAlertInsertInfo? Alert { get; set; }
 }
 
 /// <summary>Update body (same as insert). Status changes only through the actions.</summary>

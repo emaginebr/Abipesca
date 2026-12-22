@@ -22,7 +22,6 @@ public class AiServiceTests
     private readonly Mock<IAiAppService> _ai = new();
     private readonly Mock<IAiGenerationRepository<AiGeneration>> _generations = new();
     private readonly Mock<INewsCategoryRepository<Category>> _categories = new();
-    private readonly Mock<IArticleService> _articles = new();
     private readonly Mock<INewsImageService> _images = new();
     private readonly Mock<IHtmlSanitizerAppService> _sanitizer = new();
     private readonly List<AiGeneration> _recorded = new();
@@ -41,17 +40,10 @@ public class AiServiceTests
         });
         _sanitizer.Setup(s => s.Sanitize(It.IsAny<string?>())).Returns((string? h) => (h ?? string.Empty).Replace("<script>x</script>", ""));
         _sanitizer.Setup(s => s.ToPlainText(It.IsAny<string?>())).Returns((string? h) => h ?? string.Empty);
-        _articles.Setup(a => a.InsertAsync(It.IsAny<ArticleInsertInfo>(), USER_ID))
-            .ReturnsAsync((ArticleInsertInfo i, long _) => new ArticleInfo
-            {
-                ArticleId = 99, Title = i.Title, Content = i.Content, Summary = i.Summary,
-                Category = new ArticleCategoryRef { CategoryId = i.CategoryId },
-                Tags = i.Tags.Select(t => new ArticleTagRef { Title = t }).ToList()
-            });
     }
 
     private AiService CreateSut(string apiKey = "sk-test", bool withS3 = true) => new(
-        _ai.Object, _generations.Object, _categories.Object, _articles.Object, _images.Object, _sanitizer.Object,
+        _ai.Object, _generations.Object, _categories.Object, _images.Object, _sanitizer.Object,
         withS3 ? new[] { new Mock<IS3AppService>().Object } : Array.Empty<IS3AppService>(),
         Options.Create(new AiSettings { ApiKey = apiKey, DailyTextLimit = 20, DailyImageLimit = 20 }),
         TimeProvider.System, NullLogger<AiService>.Instance);
@@ -69,17 +61,32 @@ public class AiServiceTests
     }
 
     [Fact]
-    public async Task GenerateArticle_ShouldCreateDraft_WithValidCategoryAndNormalizedTags()
+    public void AiService_ShouldNotDependOnArticleService()
     {
-        ReturnsJson("""{"title":"Feira 2027","summary":"Resumo","content":"<p>Texto</p>","categoryId":5,"tags":["Pesca","pesca","x"]}""");
+        typeof(AiService).GetConstructors().SelectMany(c => c.GetParameters())
+            .Should().NotContain(p => p.ParameterType == typeof(IArticleService));
+    }
+
+    [Fact]
+    public async Task GenerateArticle_ShouldReturnProposal_WithSanitizedContentSlugCategoryAndNormalizedTags()
+    {
+        ReturnsJson("""{"title":"Feira de Pesca 2027","summary":"Resumo","content":"<p>Texto</p><script>x</script>","categoryId":5,"tags":["Pesca","pesca","x"]}""");
 
         var result = await CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca" }, USER_ID);
 
-        result.Article.ArticleId.Should().Be(99);
+        var proposal = result.Proposal;
+        proposal.Title.Should().Be("Feira de Pesca 2027");
+        proposal.Slug.Should().Be(SlugGenerator.Normalize("Feira de Pesca 2027", SlugGenerator.ARTICLE_MAX_LENGTH));
+        proposal.Slug.Should().Be("feira-de-pesca-2027");
+        proposal.Summary.Should().Be("Resumo");
+        proposal.Content.Should().Be("<p>Texto</p>");
+        proposal.CategoryId.Should().Be(5);
+        proposal.Tags.Should().Equal("Pesca");
+        proposal.CoverImageKey.Should().BeNull();
+        proposal.CoverImageUrl.Should().BeNull();
         result.Warnings.Should().BeEmpty();
-        _articles.Verify(a => a.InsertAsync(It.Is<ArticleInsertInfo>(i =>
-            i.CategoryId == 5 && i.Tags.Count == 1 && i.Tags[0] == "Pesca" && i.ContentType == (int)ContentType.Html), USER_ID));
-        _recorded.Should().ContainSingle(g => g.Kind == AiGenerationKind.Article && g.Success && g.ArticleId == 99);
+        _ai.Verify(a => a.GenerateImageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _recorded.Should().ContainSingle(g => g.Kind == AiGenerationKind.Article && g.Success && g.ArticleId == null);
     }
 
     [Fact]
@@ -87,9 +94,31 @@ public class AiServiceTests
     {
         ReturnsJson("```json\n{\"title\":\"Feira\",\"content\":\"<p>Texto</p>\",\"categoryId\":1234}\n```");
 
-        await CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca" }, USER_ID);
+        var result = await CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca" }, USER_ID);
 
-        _articles.Verify(a => a.InsertAsync(It.Is<ArticleInsertInfo>(i => i.CategoryId == 3), USER_ID));
+        result.Proposal.CategoryId.Should().Be(3);
+        result.Proposal.Summary.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GenerateArticle_WithMoreTagsThanAllowed_ShouldLimitTags()
+    {
+        var tags = string.Join(",", Enumerable.Range(1, Tag.MAX_PER_ARTICLE + 5).Select(i => $"\"Tag {i}\""));
+        ReturnsJson($$"""{"title":"Feira","content":"<p>Texto</p>","categoryId":3,"tags":[{{tags}}]}""");
+
+        var result = await CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca" }, USER_ID);
+
+        result.Proposal.Tags.Should().HaveCount(Tag.MAX_PER_ARTICLE);
+    }
+
+    [Fact]
+    public async Task GenerateArticle_WithTitleWithoutSlugChars_ShouldUseFallbackSlug()
+    {
+        ReturnsJson("""{"title":"!!!","content":"<p>Texto</p>","categoryId":3}""");
+
+        var result = await CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca" }, USER_ID);
+
+        result.Proposal.Slug.Should().Be(ArticleService.FALLBACK_SLUG);
     }
 
     [Fact]
@@ -100,7 +129,6 @@ public class AiServiceTests
         var act = () => CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca" }, USER_ID);
 
         await act.Should().ThrowAsync<ExternalServiceException>();
-        _articles.Verify(a => a.InsertAsync(It.IsAny<ArticleInsertInfo>(), It.IsAny<long>()), Times.Never);
         _recorded.Should().ContainSingle(g => !g.Success);
     }
 
@@ -137,7 +165,7 @@ public class AiServiceTests
     }
 
     [Fact]
-    public async Task GenerateArticle_WithCover_WhenImageFails_ShouldKeepDraftAndWarn()
+    public async Task GenerateArticle_WithCover_WhenImageFails_ShouldKeepProposalAndWarn()
     {
         ReturnsJson("""{"title":"Feira","content":"<p>Texto</p>","categoryId":3}""");
         _ai.Setup(a => a.GenerateImageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -145,71 +173,39 @@ public class AiServiceTests
 
         var result = await CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca", WithCover = true }, USER_ID);
 
-        result.Article.ArticleId.Should().Be(99);
+        result.Proposal.Title.Should().Be("Feira");
+        result.Proposal.CoverImageKey.Should().BeNull();
         result.Warnings.Should().ContainSingle().Which.Should().StartWith(AiService.COVER_FAILED);
-        _articles.Verify(a => a.UpdateAsync(It.IsAny<long>(), It.IsAny<ArticleUpdateInfo>()), Times.Never);
+        _recorded.Should().Contain(g => g.Kind == AiGenerationKind.Image && !g.Success);
     }
 
     [Fact]
-    public async Task GenerateArticle_WithCover_ShouldSetCoverKey()
+    public async Task GenerateArticle_WithCover_WithoutStorage_ShouldWarnWithoutCallingImageProvider()
+    {
+        ReturnsJson("""{"title":"Feira","content":"<p>Texto</p>","categoryId":3}""");
+
+        var result = await CreateSut(withS3: false).GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca", WithCover = true }, USER_ID);
+
+        result.Proposal.CoverImageKey.Should().BeNull();
+        result.Warnings.Should().ContainSingle().Which.Should().Be(AiService.COVER_FAILED + " " + AiService.STORAGE_DISABLED);
+        _ai.Verify(a => a.GenerateImageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GenerateArticle_WithCover_ShouldFillCoverKeyAndUrl()
     {
         ReturnsJson("""{"title":"Feira","content":"<p>Texto</p>","categoryId":3}""");
         _ai.Setup(a => a.GenerateImageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiImageData { Bytes = new byte[] { 1 }, ContentType = "image/png" });
-        _images.Setup(i => i.UploadAsync(It.IsAny<Stream>(), "image/png", It.IsAny<string?>(), "cover", It.IsAny<CancellationToken>()))
+        _images.Setup(i => i.UploadAsync(It.IsAny<Stream>(), "image/png", "ia.png", INewsImageService.USAGE_COVER, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new NewsImageResult { Key = "abipesca/news/k.png", Url = "https://cdn/k.png" });
-        _articles.Setup(a => a.UpdateAsync(99, It.IsAny<ArticleUpdateInfo>()))
-            .ReturnsAsync(new ArticleInfo { ArticleId = 99, CoverImageKey = "abipesca/news/k.png" });
 
         var result = await CreateSut().GenerateArticleAsync(new AiArticleRequest { Prompt = "Feira de pesca", WithCover = true }, USER_ID);
 
-        result.Article.CoverImageKey.Should().Be("abipesca/news/k.png");
-        _articles.Verify(a => a.UpdateAsync(99, It.Is<ArticleUpdateInfo>(u => u.CoverImageKey == "abipesca/news/k.png")));
-    }
-
-    [Fact]
-    public async Task GenerateImage_WithoutStorage_ShouldThrowServiceUnavailable()
-    {
-        var act = () => CreateSut(withS3: false).GenerateImageAsync(new AiImageRequest { Prompt = "Barco", Usage = "cover" }, USER_ID);
-
-        await act.Should().ThrowAsync<ServiceUnavailableException>();
-        _ai.VerifyNoOtherCalls();
-    }
-
-    [Fact]
-    public async Task GenerateImage_WithInvalidUsage_ShouldThrowValidation()
-    {
-        var act = () => CreateSut().GenerateImageAsync(new AiImageRequest { Prompt = "Barco", Usage = "avatar" }, USER_ID);
-
-        await act.Should().ThrowAsync<ValidationException>();
-    }
-
-    [Fact]
-    public async Task GenerateImage_ShouldStoreThroughNewsImageService_AndRecord()
-    {
-        _ai.Setup(a => a.GenerateImageAsync("Barco de pesca", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AiImageData { Bytes = new byte[] { 1, 2 }, ContentType = "image/jpeg" });
-        _images.Setup(i => i.UploadAsync(It.IsAny<Stream>(), "image/jpeg", "ia.jpg", "content", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new NewsImageResult { Key = "k", Url = "https://cdn/k" });
-
-        var result = await CreateSut().GenerateImageAsync(new AiImageRequest { Prompt = "Barco de pesca", Usage = "Content" }, USER_ID);
-
-        result.Url.Should().Be("https://cdn/k");
-        _recorded.Should().ContainSingle(g => g.Kind == AiGenerationKind.Image && g.Success && g.ImageKey == "k");
-    }
-
-    [Fact]
-    public async Task Review_ShouldReturnSanitizedProposal_WithoutSaving()
-    {
-        _articles.Setup(a => a.GetByIdAsync(99)).ReturnsAsync(new ArticleInfo { ArticleId = 99, Title = "Titlo", Content = "<p>Txto</p>" });
-        ReturnsJson("""{"title":"Título","summary":"Resumo","content":"<p>Texto</p><script>x</script>"}""");
-
-        var result = await CreateSut().ReviewArticleAsync(99, new AiReviewRequest(), USER_ID);
-
-        result.Title.Should().Be("Título");
-        result.Content.Should().Be("<p>Texto</p>");
-        _articles.Verify(a => a.UpdateAsync(It.IsAny<long>(), It.IsAny<ArticleUpdateInfo>()), Times.Never);
-        _recorded.Should().ContainSingle(g => g.Kind == AiGenerationKind.Review && g.Success && g.ArticleId == 99);
+        result.Proposal.CoverImageKey.Should().Be("abipesca/news/k.png");
+        result.Proposal.CoverImageUrl.Should().Be("https://cdn/k.png");
+        result.Warnings.Should().BeEmpty();
+        _recorded.Should().ContainSingle(g => g.Kind == AiGenerationKind.Image && g.Success && g.ImageKey == "abipesca/news/k.png");
     }
 
     [Fact]

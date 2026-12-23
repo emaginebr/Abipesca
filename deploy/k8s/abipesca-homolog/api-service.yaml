@@ -1,0 +1,16 @@
+# Só o ingress (e, para a API, o nginx dos fronts) fala com este Service (ClusterIP).
+apiVersion: v1
+kind: Service
+metadata:
+  name: abipesca-api
+  labels:
+    app: abipesca-api
+spec:
+  type: ClusterIP
+  selector:
+    app: abipesca-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

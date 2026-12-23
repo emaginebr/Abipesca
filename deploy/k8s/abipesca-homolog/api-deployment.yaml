@@ -1,0 +1,67 @@
+# API .NET 8 na porta 8080. As migrations rodam no startup: a startupProbe dá até 5 min para a porta
+# abrir. Rolling update sem queda: o pod novo só recebe tráfego quando /health responde.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: abipesca-api
+  labels:
+    app: abipesca-api
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 600
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: abipesca-api
+  template:
+    metadata:
+      labels:
+        app: abipesca-api
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      containers:
+        - name: api
+          image: ghcr.io/emaginebr/abipesca-api
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: abipesca-api-env
+            - secretRef:
+                name: abipesca-api-secrets
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            runAsNonRoot: true
+            # UID do usuário `app` das imagens oficiais do .NET 8
+            runAsUser: 1654
+            allowPrivilegeEscalation: false

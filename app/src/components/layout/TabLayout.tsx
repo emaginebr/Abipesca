@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { AppHeader } from '../AppHeader';
 import { BottomNav } from '../BottomNav';
+import { InstallPrompt } from '../pwa/InstallPrompt';
 import { UpdatePrompt } from '../pwa/UpdatePrompt';
 
 /**
@@ -17,6 +18,7 @@ export const TabLayout = () => (
     </div>
     <BottomNav />
     <UpdatePrompt aboveTabBar />
+    <InstallPrompt aboveTabBar />
   </div>
 );
 

@@ -220,6 +220,14 @@ const pt = {
       notNow: 'Agora não',
       failed: 'Não foi possível atualizar. Tente de novo.',
     },
+    install: {
+      title: 'Instale o app ABIPESCA Conecta',
+      body: 'Acesse mais rápido pela tela inicial e receba os alertas mesmo com o app fechado.',
+      iosBody: 'Toque em Compartilhar e depois em "Adicionar à Tela de Início".',
+      install: 'Instalar',
+      notNow: 'Agora não',
+      gotIt: 'Entendi',
+    },
     version: {
       label: 'Versão',
       updateAvailable: 'Atualizar agora',

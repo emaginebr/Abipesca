@@ -222,6 +222,14 @@ const en: ConectaResources = {
       notNow: 'Not now',
       failed: 'Could not update. Please try again.',
     },
+    install: {
+      title: 'Install the ABIPESCA Conecta app',
+      body: 'Get faster access from your home screen and receive alerts even when the app is closed.',
+      iosBody: 'Tap Share and then "Add to Home Screen".',
+      install: 'Install',
+      notNow: 'Not now',
+      gotIt: 'Got it',
+    },
     version: {
       label: 'Version',
       updateAvailable: 'Update now',

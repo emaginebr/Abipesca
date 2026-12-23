@@ -13,7 +13,7 @@ export interface UserInfo {
   updatedAt: string;
 }
 
-/** Result of login / register */
+/** Result of login */
 export interface AuthResult {
   token: string;
   expiresAt: string;
@@ -50,13 +50,6 @@ export interface LoginInfo {
   password: string;
 }
 
-/** Register request */
-export interface RegisterInfo {
-  name: string;
-  email: string;
-  password: string;
-}
-
 /** Update own profile */
 export interface ProfileUpdateInfo {
   name: string;
@@ -72,6 +65,16 @@ export interface ChangePasswordInfo {
 export interface ResetPasswordInfo {
   token: string;
   newPassword: string;
+}
+
+/** Admin creation of a user (POST /users) */
+export interface UserCreateInfo {
+  name: string;
+  email: string;
+  password: string;
+  isAdmin: boolean;
+  isActive: boolean;
+  roles: string[];
 }
 
 /** Admin update of a user */

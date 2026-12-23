@@ -12,7 +12,7 @@ interface AuthShellProps {
   titleLead: string;
   titleAccent: string;
   sub: string;
-  /** Back link (register/forgot); the login has none */
+  /** Back link (forgot password); the login has none */
   backTo?: string;
   children: ReactNode;
   footer?: ReactNode;

@@ -16,7 +16,7 @@ export interface UserInfo {
   updatedAt: string;
 }
 
-/** Result of login / register */
+/** Result of login */
 export interface AuthResult {
   token: string;
   expiresAt: string;
@@ -34,13 +34,6 @@ export interface ApiErrorBody {
 
 /** Login request */
 export interface LoginInfo {
-  email: string;
-  password: string;
-}
-
-/** Register request */
-export interface RegisterInfo {
-  name: string;
   email: string;
   password: string;
 }

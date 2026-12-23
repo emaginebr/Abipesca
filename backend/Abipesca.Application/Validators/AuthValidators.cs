@@ -31,16 +31,6 @@ internal static class ValidationRules
     }
 }
 
-public class RegisterInfoValidator : AbstractValidator<RegisterInfo>
-{
-    public RegisterInfoValidator()
-    {
-        RuleFor(x => x.Name).ValidName();
-        RuleFor(x => x.Email).ValidEmail();
-        RuleFor(x => x.Password).ValidPassword();
-    }
-}
-
 public class UpdateMeInfoValidator : AbstractValidator<UpdateMeInfo>
 {
     public UpdateMeInfoValidator()

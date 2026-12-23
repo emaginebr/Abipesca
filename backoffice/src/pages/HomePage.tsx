@@ -55,15 +55,10 @@ export function HomePage() {
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </Link>
             ) : (
-              <>
-                <Link to={ROUTES.REGISTER} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
-                  {t('home.getStarted')}
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                </Link>
-                <Link to={ROUTES.LOGIN} className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-                  {t('home.signIn')}
-                </Link>
-              </>
+              <Link to={ROUTES.LOGIN} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+                {t('home.signIn')}
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
             )}
           </div>
         </div>
@@ -102,13 +97,13 @@ export function HomePage() {
         </ul>
         {!isAuthenticated && (
           <Link
-            to={ROUTES.REGISTER}
+            to={ROUTES.LOGIN}
             className={buttonVariants({
               size: 'lg',
               className: 'bg-accent text-accent-foreground shadow-none hover:bg-accent/90',
             })}
           >
-            {t('home.createAccount')}
+            {t('home.signIn')}
           </Link>
         )}
       </section>

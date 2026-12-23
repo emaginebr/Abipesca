@@ -16,7 +16,6 @@ const authValue = (overrides: Partial<AuthContextType>): AuthContextType => ({
   loading: false,
   error: null,
   login: vi.fn(),
-  register: vi.fn(),
   logout: vi.fn(),
   refreshUser: vi.fn(),
   updateProfile: vi.fn(),

@@ -77,7 +77,7 @@ public static class Startup
         services.AddAbipescaStorage(configuration);
 
         // Validators (FluentValidation)
-        services.AddValidatorsFromAssemblyContaining<RegisterInfoValidator>(ServiceLifetime.Scoped);
+        services.AddValidatorsFromAssemblyContaining<UserCreateInfoValidator>(ServiceLifetime.Scoped);
 
         // Domain services
         services.AddScoped<IAuthService, AuthService>();

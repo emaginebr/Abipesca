@@ -33,6 +33,14 @@ public class UsersController : AbipescaControllerBase
     public Task<IActionResult> GetById(long id) =>
         Execute(async () => Ok(await _userService.GetByIdAsync(id)));
 
+    /// <summary>Creates a user with an initial password, admin/active flags and roles (admin only).</summary>
+    [HttpPost]
+    [ProducesResponseType(typeof(UserInfo), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResult), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResult), StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Create([FromBody] UserCreateInfo info) =>
+        Execute(async () => StatusCode(StatusCodes.Status201Created, await _userService.CreateAsync(info)));
+
     /// <summary>Edits name, e-mail, admin flag, active flag and roles (slugs).</summary>
     [HttpPut("{id:long}")]
     [ProducesResponseType(typeof(UserInfo), StatusCodes.Status200OK)]

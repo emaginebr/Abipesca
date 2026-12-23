@@ -14,6 +14,17 @@ public class UserUpdateInfoValidator : AbstractValidator<UserUpdateInfo>
     }
 }
 
+public class UserCreateInfoValidator : AbstractValidator<UserCreateInfo>
+{
+    public UserCreateInfoValidator()
+    {
+        RuleFor(x => x.Name).ValidName();
+        RuleFor(x => x.Email).ValidEmail();
+        RuleFor(x => x.Password).ValidPassword();
+        RuleFor(x => x.Roles).NotNull().WithMessage("A lista de papéis é obrigatória.");
+    }
+}
+
 public class RoleInsertInfoValidator : AbstractValidator<RoleInsertInfo>
 {
     public const int MAX_LENGTH = 80;

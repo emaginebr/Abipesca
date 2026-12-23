@@ -40,7 +40,7 @@ public class AuthServiceTests
             Options.Create(new AppSettings { FrontendUrl = "http://localhost/backoffice/" }),
             new FixedTimeProvider(NOW),
             NullLogger<AuthService>.Instance,
-            new RegisterInfoValidator(), new UpdateMeInfoValidator(),
+            new UpdateMeInfoValidator(),
             new ChangePasswordInfoValidator(), new ResetPasswordInfoValidator());
     }
 
@@ -120,38 +120,6 @@ public class AuthServiceTests
 
         _jwt.Verify(j => j.Generate(10, "maria@abipesca.org", "Maria", true,
             It.Is<IEnumerable<string>?>(r => r!.SequenceEqual(new[] { "editor" }))), Times.Once);
-    }
-
-    // ---------- Register ----------
-
-    [Fact]
-    public async Task RegisterAsync_ShouldThrowConflict_WhenEmailAlreadyExists()
-    {
-        _users.Setup(u => u.ExistsEmailAsync("maria@abipesca.org", null)).ReturnsAsync(true);
-
-        var act = () => _sut.RegisterAsync(new RegisterInfo { Name = "Maria", Email = "MARIA@abipesca.org", Password = "Senha@123" });
-
-        await act.Should().ThrowAsync<ConflictException>();
-    }
-
-    [Fact]
-    public async Task RegisterAsync_ShouldCreateNonAdminWithNormalizedEmail()
-    {
-        _users.Setup(u => u.InsertAsync(It.IsAny<User>())).ReturnsAsync((User u) => { u.UserId = 5; return u; });
-
-        var result = await _sut.RegisterAsync(new RegisterInfo { Name = " Maria ", Email = " MARIA@abipesca.org ", Password = "Senha@123" });
-
-        result.User.Email.Should().Be("maria@abipesca.org");
-        result.User.IsAdmin.Should().BeFalse();
-        _users.Verify(u => u.InsertAsync(It.Is<User>(x => x.PasswordHash == "PBKDF2-NEW" && x.Name == "Maria")), Times.Once);
-    }
-
-    [Fact]
-    public async Task RegisterAsync_ShouldThrowValidation_WhenPasswordIsTooShort()
-    {
-        var act = () => _sut.RegisterAsync(new RegisterInfo { Name = "Maria", Email = "maria@abipesca.org", Password = "123" });
-
-        await act.Should().ThrowAsync<FluentValidation.ValidationException>();
     }
 
     // ---------- Forgot password ----------

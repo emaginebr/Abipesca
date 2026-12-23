@@ -5,10 +5,10 @@ import type {
   LoginInfo,
   PagedResult,
   ProfileUpdateInfo,
-  RegisterInfo,
   ResetPasswordInfo,
   RoleInfo,
   RoleInsertInfo,
+  UserCreateInfo,
   UserInfo,
   UserSearchParams,
   UserUpdateInfo,
@@ -110,11 +110,6 @@ class AuthService {
     return this.request<AuthResult>('/auth/login', 'POST', false, data);
   }
 
-  /** POST /auth/register */
-  register(data: RegisterInfo): Promise<AuthResult> {
-    return this.request<AuthResult>('/auth/register', 'POST', false, data);
-  }
-
   /** GET /auth/me */
   getMe(): Promise<UserInfo> {
     return this.request<UserInfo>('/auth/me', 'GET', true);
@@ -154,6 +149,11 @@ class AuthService {
   /** GET /users/{id} */
   getUser(userId: number): Promise<UserInfo> {
     return this.request<UserInfo>(`/users/${userId}`, 'GET', true);
+  }
+
+  /** POST /users (admin, 201) */
+  createUser(data: UserCreateInfo): Promise<UserInfo> {
+    return this.request<UserInfo>('/users', 'POST', true, data);
   }
 
   /** PUT /users/{id} */

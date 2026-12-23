@@ -10,6 +10,7 @@ import { FormField } from '../../components/FormField';
 import { consumeRedirect } from '../../components/layout/ProtectedRoute';
 import { AuthShell } from './AuthShell';
 import { EMAIL_PATTERN, authErrorMessage } from './authErrors';
+import { MEMBERSHIP_URL } from '../../utils/externalLinks';
 
 /** Login (prototype `ScreenLogin`, without the SSO button) */
 export const LoginPage = () => {
@@ -49,9 +50,15 @@ export const LoginPage = () => {
       footer={
         <>
           {t('auth.noAccount')}{' '}
-          <Link to="/register" className="inline-flex min-h-[44px] items-center font-semibold text-conecta-verde-texto">
+          <a
+            href={MEMBERSHIP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center font-semibold text-conecta-verde-texto"
+          >
             {t('auth.signup')}
-          </Link>
+            <span className="sr-only"> {t('auth.opensInNewTab')}</span>
+          </a>
         </>
       }
     >

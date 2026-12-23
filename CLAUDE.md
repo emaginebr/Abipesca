@@ -101,6 +101,10 @@ The API uses:
 - .NET 8 Clean Architecture (`Abipesca.DTO/Infra.Interfaces/Domain/Infra/Application/API/Tests`), EF Core + PostgreSQL
 - Auth per skill `dotnet-auth`; the JWT keeps `iss=NAuth`, `aud=NAuth.API` and NAuth-style claims
   (`userId`, `isAdmin`, roles) so existing sessions stay valid (no other service validates it any more)
+- No self sign-up (spec 016): accounts are created only by admins via `POST /users` (initial password, admin/active
+  flags, roles), from the backoffice menu Usuários → Novo usuário (`/users/new`); `POST /auth/register` was removed.
+  Backoffice and app `/register` redirect to login; the app's "Criar conta" opens the external membership page
+  `https://abipesca.com.br/seja-um-associado/#formulario`
 - Own tables `app_users`, `app_roles`, `app_user_roles`, `password_resets` (EF migrations, applied on startup;
   a data migration copies NAuth `users`/`roles`/`user_roles` once, preserving ids)
 - File storage: S3/DigitalOcean Spaces via skill `dotnet-s3` (`IS3AppService`, config `S3__*`; disabled when

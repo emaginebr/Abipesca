@@ -56,17 +56,9 @@ export function LoginPage() {
       title={t('login.title')}
       description={t('login.description')}
       footer={
-        <>
-          <Link to={ROUTES.FORGOT_PASSWORD} className="text-base font-medium text-primary underline-offset-4 hover:underline">
-            {t('login.forgotPassword')}
-          </Link>
-          <div className="text-base text-muted-foreground">
-            {t('login.noAccount')}{' '}
-            <Link to={ROUTES.REGISTER} className="font-medium text-primary underline-offset-4 hover:underline">
-              {t('login.signUp')}
-            </Link>
-          </div>
-        </>
+        <Link to={ROUTES.FORGOT_PASSWORD} className="text-base font-medium text-primary underline-offset-4 hover:underline">
+          {t('login.forgotPassword')}
+        </Link>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>

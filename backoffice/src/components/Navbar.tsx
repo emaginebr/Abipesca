@@ -15,6 +15,7 @@ import {
   FolderOpen,
   ChevronDown,
   Users,
+  UserPlus,
   FileText,
   Search,
   ShieldCheck,
@@ -27,13 +28,19 @@ interface NavItem {
   to: string;
   label: string;
   icon: ReactNode;
+  /** Only the exact path marks the item as current (e.g. /users must not match /users/new). */
+  exact?: boolean;
 }
 
 const NEWS_PATHS = [ROUTES.ARTICLES, ROUTES.CATEGORIES, ROUTES.TAGS];
-const USER_PATHS = [ROUTES.SEARCH_USERS, ROUTES.ROLES, ROUTES.USER_EDIT];
+const USER_PATHS = [ROUTES.SEARCH_USERS, ROUTES.USER_NEW, ROUTES.ROLES, ROUTES.USER_EDIT];
 
 function matchesPath(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+function isItemCurrent(pathname: string, item: NavItem): boolean {
+  return item.exact ? pathname === item.to : matchesPath(pathname, item.to);
 }
 
 const linkBaseClass =
@@ -146,7 +153,7 @@ function NavDropdown({ label, icon, items, active, open, onOpenChange, pathname 
           className="absolute left-0 z-50 mt-2 w-60 rounded-lg border border-border bg-popover p-1.5 shadow-brand-2"
         >
           {items.map((item) => {
-            const isCurrent = matchesPath(pathname, item.to);
+            const isCurrent = isItemCurrent(pathname, item);
             return (
               <Link
                 key={item.to}
@@ -184,7 +191,8 @@ export function Navbar() {
   ];
 
   const userItems: NavItem[] = [
-    { to: ROUTES.SEARCH_USERS, label: t('navbar.searchUsers'), icon: <Search /> },
+    { to: ROUTES.SEARCH_USERS, label: t('navbar.searchUsers'), icon: <Search />, exact: true },
+    { to: ROUTES.USER_NEW, label: t('navbar.newUser'), icon: <UserPlus /> },
     { to: ROUTES.ROLES, label: t('navbar.roles'), icon: <ShieldCheck /> },
   ];
 
@@ -286,11 +294,8 @@ export function Navbar() {
               <UserMenu />
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
-                <Link to={ROUTES.LOGIN} className={buttonVariants({ variant: 'ghost' })}>
+                <Link to={ROUTES.LOGIN} className={buttonVariants({ variant: 'primary' })}>
                   {t('navbar.login')}
-                </Link>
-                <Link to={ROUTES.REGISTER} className={buttonVariants({ variant: 'primary' })}>
-                  {t('navbar.signUp')}
                 </Link>
               </div>
             )}
@@ -372,7 +377,7 @@ export function Navbar() {
                   <div className="pt-3">
                     <p className="px-3 pb-1 text-sm font-semibold text-muted-foreground">{t('navbar.users')}</p>
                     {userItems.map((item) => {
-                      const active = matchesPath(pathname, item.to);
+                      const active = isItemCurrent(pathname, item);
                       return (
                         <Link
                           key={item.to}
@@ -391,11 +396,8 @@ export function Navbar() {
               </>
             ) : (
               <div className="flex flex-col gap-2">
-                <Link to={ROUTES.LOGIN} onClick={closeMobile} className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+                <Link to={ROUTES.LOGIN} onClick={closeMobile} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
                   {t('navbar.login')}
-                </Link>
-                <Link to={ROUTES.REGISTER} onClick={closeMobile} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
-                  {t('navbar.signUp')}
                 </Link>
               </div>
             )}

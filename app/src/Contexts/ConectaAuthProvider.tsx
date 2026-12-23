@@ -85,7 +85,6 @@ const OfflineSessionProvider = ({ cachedUser, children }: { cachedUser: CachedUs
       loading: false,
       error: null,
       login: offline,
-      register: offline,
       logout,
       refreshUser,
       updateProfile: offline,

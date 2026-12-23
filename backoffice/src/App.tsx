@@ -11,7 +11,6 @@ import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { DashboardPage } from './pages/auth/DashboardPage';
@@ -20,6 +19,7 @@ import { ChangePasswordPage } from './pages/auth/ChangePasswordPage';
 import SearchUsersPage from './pages/auth/SearchUsersPage';
 import RolesPage from './pages/auth/RolesPage';
 import UserEditPage from './pages/auth/UserEditPage';
+import UserCreatePage from './pages/auth/UserCreatePage';
 import { ArticleListPage } from './pages/news/ArticleListPage';
 import { ArticleEditPage } from './pages/news/ArticleEditPage';
 import { CategoryPage } from './pages/news/CategoryPage';
@@ -41,7 +41,8 @@ function AppContent() {
             {/* Public Routes */}
             <Route path={ROUTES.HOME} element={<HomePage />} />
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-            <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+            {/* Self-signup removed (spec 016): old links land on the login */}
+            <Route path={ROUTES.REGISTER} element={<Navigate to={ROUTES.LOGIN} replace />} />
             <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
             <Route path={`${ROUTES.RESET_PASSWORD}/:token`} element={<ResetPasswordPage />} />
             <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
@@ -51,7 +52,8 @@ function AppContent() {
             <Route path={ROUTES.PROFILE} element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path={ROUTES.CHANGE_PASSWORD} element={<ProtectedRoute><ChangePasswordPage /></ProtectedRoute>} />
             <Route path={ROUTES.SEARCH_USERS} element={<ProtectedRoute requireAdmin><SearchUsersPage /></ProtectedRoute>} />
-            <Route path={ROUTES.ROLES} element={<ProtectedRoute requireAdmin><RolesPage /></ProtectedRoute>} />
+            <Route path={ROUTES.USER_NEW} element={<ProtectedRoute requireAdmin><UserCreatePage /></ProtectedRoute>} />
+            <Route path={ROUTES.ROLES}element={<ProtectedRoute requireAdmin><RolesPage /></ProtectedRoute>} />
             <Route path={ROUTES.USER_EDIT} element={<ProtectedRoute requireAdmin><UserEditPage /></ProtectedRoute>} />
 
             {/* News Protected Routes */}

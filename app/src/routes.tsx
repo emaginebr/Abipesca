@@ -13,11 +13,11 @@ import { SplashPage } from './pages/SplashPage';
 import { WelcomePage } from './pages/WelcomePage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
 
 /**
- * Routes of the app under /app/ (contracts/app.md): / · /login · /register · /forgot-password ·
- * /welcome · /feed · /news/:slug · /explore · /alerts · /profile · /change-password
+ * Routes of the app under /app/ (contracts/app.md): / · /login · /forgot-password ·
+ * /welcome · /feed · /news/:slug · /explore · /alerts · /profile · /change-password.
+ * /register only redirects to /login: self-signup was removed (spec 016).
  */
 export const AppRoutes = () => (
   <Routes>
@@ -25,7 +25,7 @@ export const AppRoutes = () => (
       <Route index element={<SplashPage />} />
       <Route element={<PublicOnlyRoute />}>
         <Route path="login" element={<LoginPage />} />
-        <Route path="register" element={<RegisterPage />} />
+        <Route path="register" element={<Navigate to="/login" replace />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
       </Route>
     </Route>

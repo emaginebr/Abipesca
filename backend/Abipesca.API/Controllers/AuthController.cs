@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Abipesca.API.Controllers;
 
-/// <summary>Registration, login, profile and password management.</summary>
+/// <summary>Login, profile and password management (accounts are created by admins via POST /users).</summary>
 [ApiController]
 [Route("auth")]
 [Authorize]
@@ -22,17 +22,6 @@ public class AuthController : AbipescaControllerBase
     {
         _authService = authService;
     }
-
-    /// <summary>Creates a (non-admin) account and returns the session.</summary>
-    [HttpPost("register")]
-    [AllowAnonymous]
-    [EnableRateLimiting(Startup.AUTH_RATE_LIMIT_POLICY)]
-    [ProducesResponseType(typeof(AuthResult), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ErrorResult), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResult), StatusCodes.Status409Conflict)]
-    [ProducesResponseType(typeof(ErrorResult), StatusCodes.Status429TooManyRequests)]
-    public Task<IActionResult> Register([FromBody] RegisterInfo info) =>
-        Execute(async () => StatusCode(StatusCodes.Status201Created, await _authService.RegisterAsync(info)));
 
     /// <summary>Authenticates with e-mail and password.</summary>
     [HttpPost("login")]

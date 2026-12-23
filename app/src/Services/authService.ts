@@ -4,7 +4,6 @@ import type {
   ChangePasswordInfo,
   LoginInfo,
   ProfileUpdateInfo,
-  RegisterInfo,
   ResetPasswordInfo,
   UserInfo,
 } from '../types/auth';
@@ -106,11 +105,6 @@ class AuthService {
   /** POST /auth/login */
   login(data: LoginInfo): Promise<AuthResult> {
     return this.request<AuthResult>('/auth/login', 'POST', false, data);
-  }
-
-  /** POST /auth/register */
-  register(data: RegisterInfo): Promise<AuthResult> {
-    return this.request<AuthResult>('/auth/register', 'POST', false, data);
   }
 
   /** GET /auth/me */

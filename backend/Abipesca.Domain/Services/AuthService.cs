@@ -32,7 +32,6 @@ public class AuthService : IAuthService
     private readonly AppSettings _appSettings;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AuthService> _logger;
-    private readonly IValidator<RegisterInfo> _registerValidator;
     private readonly IValidator<UpdateMeInfo> _updateMeValidator;
     private readonly IValidator<ChangePasswordInfo> _changePasswordValidator;
     private readonly IValidator<ResetPasswordInfo> _resetPasswordValidator;
@@ -46,7 +45,6 @@ public class AuthService : IAuthService
         IOptions<AppSettings> appSettings,
         TimeProvider timeProvider,
         ILogger<AuthService> logger,
-        IValidator<RegisterInfo> registerValidator,
         IValidator<UpdateMeInfo> updateMeValidator,
         IValidator<ChangePasswordInfo> changePasswordValidator,
         IValidator<ResetPasswordInfo> resetPasswordValidator)
@@ -59,37 +57,12 @@ public class AuthService : IAuthService
         _appSettings = appSettings.Value;
         _timeProvider = timeProvider;
         _logger = logger;
-        _registerValidator = registerValidator;
         _updateMeValidator = updateMeValidator;
         _changePasswordValidator = changePasswordValidator;
         _resetPasswordValidator = resetPasswordValidator;
     }
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
-
-    public async Task<AuthResult> RegisterAsync(RegisterInfo info)
-    {
-        ArgumentNullException.ThrowIfNull(info);
-        await _registerValidator.ValidateAndThrowAsync(info);
-
-        var email = User.NormalizeEmail(info.Email);
-        if (await _userRepository.ExistsEmailAsync(email))
-            throw new ConflictException(EMAIL_IN_USE);
-
-        var now = UtcNow;
-        var user = new User
-        {
-            Name = info.Name.Trim(),
-            Email = email,
-            PasswordHash = _passwordHash.Hash(info.Password),
-            IsAdmin = false, // public registration never creates an administrator
-            IsActive = true,
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-        user = await _userRepository.InsertAsync(user);
-        return BuildResult(user);
-    }
 
     public async Task<AuthResult> LoginAsync(LoginInfo info)
     {

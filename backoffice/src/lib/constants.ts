@@ -7,6 +7,7 @@ export const ROUTES = {
   LOGIN: '/login',
 
   // Auth
+  /** Legacy self-signup path: only redirects to the login (spec 016). */
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
@@ -14,6 +15,7 @@ export const ROUTES = {
   PROFILE: '/profile',
   CHANGE_PASSWORD: '/change-password',
   SEARCH_USERS: '/users',
+  USER_NEW: '/users/new',
   ROLES: '/roles',
   USER_EDIT: '/user-edit',
 

@@ -5,7 +5,6 @@ namespace Abipesca.Domain.Interfaces;
 
 public interface IAuthService
 {
-    Task<AuthResult> RegisterAsync(RegisterInfo info);
     Task<AuthResult> LoginAsync(LoginInfo info);
     Task<UserInfo> GetMeAsync(long userId);
     Task<UserInfo> UpdateMeAsync(long userId, UpdateMeInfo info);

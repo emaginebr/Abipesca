@@ -7,7 +7,6 @@ import type {
   ChangePasswordInfo,
   LoginInfo,
   ProfileUpdateInfo,
-  RegisterInfo,
   ResetPasswordInfo,
   UserInfo,
 } from '../types/auth';
@@ -24,7 +23,6 @@ export interface AuthContextType {
   error: string | null;
   // Methods
   login: (data: LoginInfo) => Promise<AuthResult>;
-  register: (data: RegisterInfo) => Promise<AuthResult>;
   logout: () => void;
   refreshUser: () => Promise<UserInfo | null>;
   updateProfile: (data: ProfileUpdateInfo) => Promise<UserInfo>;
@@ -127,20 +125,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [applyAuthResult, handleError]
   );
 
-  const register = useCallback(
-    async (data: RegisterInfo): Promise<AuthResult> => {
-      try {
-        setError(null);
-        const result = await authService.register(data);
-        applyAuthResult(result);
-        return result;
-      } catch (err) {
-        return handleError(err);
-      }
-    },
-    [applyAuthResult, handleError]
-  );
-
   const updateProfile = useCallback(
     async (data: ProfileUpdateInfo): Promise<UserInfo> => {
       try {
@@ -213,7 +197,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       loading: isLoading,
       error,
       login,
-      register,
       logout,
       refreshUser,
       updateProfile,
@@ -223,7 +206,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       clearError,
       hasRole,
     }),
-    [token, user, isLoading, error, login, register, logout, refreshUser, updateProfile, changePassword, forgotPassword, resetPassword, clearError, hasRole]
+    [token, user, isLoading, error, login, logout, refreshUser, updateProfile, changePassword, forgotPassword, resetPassword, clearError, hasRole]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

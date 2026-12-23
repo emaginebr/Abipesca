@@ -1,0 +1,39 @@
+# Ambiente de HOMOLOGAÇÃO do Abipesca no cluster do-nyc2-emagine-k8s (skill k8s-deploy), aplicado pela
+# pipeline Deploy Homolog com `kubectl apply -k deploy/k8s/abipesca-homolog`.
+#   https://app.abipesca.v7x.site         → abipesca-app (PWA Conecta, /app)
+#   https://backoffice.abipesca.v7x.site  → abipesca-backoffice (/backoffice)
+#   https://api.abipesca.v7x.site         → abipesca-api (API direta, Swagger)
+# Os fronts encaminham /api/abipesca/ para o Service abipesca-api pelo próprio nginx (mesma origem).
+# Os Secrets (abipesca-api-secrets e ghcr-pull) NÃO ficam aqui: a pipeline os cria a partir dos
+# secrets do environment `homolog` do GitHub.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: abipesca-homolog
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: abipesca
+      app.kubernetes.io/environment: homolog
+    includeSelectors: false
+    includeTemplates: true
+
+resources:
+  - api-configmap.yaml
+  - api-deployment.yaml
+  - api-service.yaml
+  - app-deployment.yaml
+  - app-service.yaml
+  - backoffice-deployment.yaml
+  - backoffice-service.yaml
+  - ingress.yaml
+
+# `latest` é só um marcador: a pipeline troca as tags por `sha-<commit>` antes do apply.
+# Mantenha este formato (o fallback com sed da pipeline depende dele).
+images:
+  - name: ghcr.io/emaginebr/abipesca-api
+    newTag: latest
+  - name: ghcr.io/emaginebr/abipesca-app
+    newTag: latest
+  - name: ghcr.io/emaginebr/abipesca-backoffice
+    newTag: latest

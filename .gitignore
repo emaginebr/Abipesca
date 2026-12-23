@@ -7,3 +7,7 @@ backoffice/dist/
 backoffice/node_modules/
 app/dist/
 app/node_modules/
+
+# Kubeconfigs (tokens de acesso ao cluster)
+*.kubeconfig
+kubeconfig*

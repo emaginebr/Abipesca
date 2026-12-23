@@ -1,0 +1,45 @@
+# Roteamento público de homologação. Sem TLS: o HTTPS termina na Cloudflare e o túnel emagine-k8s
+# chega aqui por HTTP (a Cloudflare leva http:// para https:// com "Always Use HTTPS").
+# Timeout de 300 s e corpo de 50 MB alinhados ao nginx dos fronts (geração com IA e upload de imagens).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: abipesca
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: app.abipesca.v7x.site
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: abipesca-app
+                port:
+                  number: 80
+    - host: backoffice.abipesca.v7x.site
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: abipesca-backoffice
+                port:
+                  number: 80
+    - host: api.abipesca.v7x.site
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: abipesca-api
+                port:
+                  number: 8080

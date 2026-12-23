@@ -1,0 +1,9 @@
+# Configuração NÃO secreta da API (envFrom). O resto vem de appsettings.json + appsettings.Homolog.json;
+# segredos ficam no Secret abipesca-api-secrets, criado pela pipeline.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: abipesca-api-env
+data:
+  ASPNETCORE_ENVIRONMENT: Homolog
+  ASPNETCORE_URLS: http://+:8080

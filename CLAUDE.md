@@ -148,6 +148,16 @@ Each front-end has its own image (Dockerfile + nginx.conf in its folder, build c
   Locally the different ports mean separate localStorage, so the login is not shared between
   backoffice and app (in production both share the same domain and the `abipesca_token` key)
 
+### Homolog on Kubernetes (spec 015)
+
+- Namespace `abipesca-homolog` on cluster `do-nyc2-emagine-k8s` (skill `k8s-deploy`), behind the Cloudflare Tunnel
+  `emagine-k8s`: `https://app.abipesca.v7x.site`, `https://backoffice.abipesca.v7x.site`, `https://api.abipesca.v7x.site`
+- Manifests `deploy/k8s/abipesca-homolog/` (Kustomize), bootstrap `deploy/k8s/bootstrap-homolog/`, guide `deploy/k8s/README.md`
+- Pipeline `.github/workflows/deploy-homolog.yml` (manual, environment `homolog`, images `ghcr.io/emaginebr/abipesca-{api,app,backoffice}:sha-<commit>`)
+- API runs with `ASPNETCORE_ENVIRONMENT=Homolog` (`appsettings.Homolog.json`); secrets `ABIPESCA_HOMOLOG_*` only in the
+  GitHub environment (never equal to production); database = DigitalOcean managed PostgreSQL
+- Fronts keep calling `/api/abipesca` on their own host (nginx → Service `abipesca-api:8080`); probes `/healthz` (fronts), `/health` (API)
+
 ## Key Conventions
 
 - **Tailwind brand colors**: `brand-navy` (#203e64), `brand-blue` (#0693e3), `brand-orange` (#ff6900), `brand-gray` (#32373c)

@@ -1,5 +1,5 @@
 # API .NET 8 na porta 8080. As migrations rodam no startup: a startupProbe dá até 5 min para a porta
-# abrir. Rolling update sem queda: o pod novo só recebe tráfego quando /health responde.
+# abrir. O pod novo só recebe tráfego quando /health responde.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -10,11 +10,13 @@ spec:
   replicas: 1
   progressDeadlineSeconds: 600
   revisionHistoryLimit: 5
+  # Sem sobreposição (maxSurge 0): o cluster compartilhado tem pouca memória livre e um segundo pod
+  # da API ficaria Pending. Em homologação aceitamos alguns segundos fora do ar a cada publicação.
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: abipesca-api

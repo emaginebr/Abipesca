@@ -227,6 +227,11 @@ const pt = {
       install: 'Instalar',
       notNow: 'Agora não',
       gotIt: 'Entendi',
+      profileLabel: 'Instalar o app',
+      profileSub: 'Acesso rápido pela tela inicial',
+      manualSub: 'No menu do navegador, escolha "Instalar app" ou "Adicionar à tela inicial".',
+      installedLabel: 'App instalado',
+      installedSub: 'Você está usando o app instalado neste aparelho.',
     },
     version: {
       label: 'Versão',

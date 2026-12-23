@@ -7,6 +7,7 @@ import { INSTALL_DISMISSED_KEY, resetInstallPromptState } from '../../hooks/useI
 import i18n from '../../i18n';
 import { setPwaRegisterState } from '../../test/pwaRegisterMock';
 import { InstallPrompt } from './InstallPrompt';
+import { getInstallAvailability } from '../../hooks/useInstallPrompt';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
@@ -111,5 +112,27 @@ describe('InstallPrompt', () => {
     renderPrompt();
     fireBeforeInstallPrompt();
     expect(screen.queryByText('Instale o app ABIPESCA Conecta')).not.toBeInTheDocument();
+  });
+});
+
+describe('getInstallAvailability (profile row)', () => {
+  it('keeps offering the install after "Agora não" on the card', () => {
+    localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+    fireBeforeInstallPrompt();
+    expect(getInstallAvailability()).toBe('prompt');
+  });
+
+  it('falls back to the browser menu when there is no native dialog', () => {
+    expect(getInstallAvailability()).toBe('manual');
+  });
+
+  it('reports installed when opened from the home screen', () => {
+    setStandalone(true);
+    expect(getInstallAvailability()).toBe('installed');
+  });
+
+  it('reports ios on iPhone/iPad', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+    expect(getInstallAvailability()).toBe('ios');
   });
 });

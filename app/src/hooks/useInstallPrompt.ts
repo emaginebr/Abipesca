@@ -58,13 +58,26 @@ const isDismissed = (): boolean => {
   }
 };
 
-/** Current offer (pure read of module state + environment); primitive, so stable for useSyncExternalStore */
-export const getInstallMode = (): InstallMode => {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return null;
-  if (installed || isDismissed() || isStandalone(window, navigator)) return null;
+/**
+ * How this device can install the app, ignoring "Agora não" (the profile row is always there):
+ * `prompt` (native dialog available), `ios` (manual "Add to Home Screen"), `manual` (other browsers:
+ * browser menu) or `installed` (already installed / opened from the home screen).
+ */
+export type InstallAvailability = 'prompt' | 'ios' | 'manual' | 'installed';
+
+export const getInstallAvailability = (): InstallAvailability => {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'installed';
+  if (installed || isStandalone(window, navigator)) return 'installed';
   if (deferredPrompt) return 'prompt';
   if (isIos(navigator)) return 'ios';
-  return null;
+  return 'manual';
+};
+
+/** Offer of the floating card (pure read of module state + environment); primitive, so stable for useSyncExternalStore */
+export const getInstallMode = (): InstallMode => {
+  if (isDismissed()) return null;
+  const availability = getInstallAvailability();
+  return availability === 'prompt' || availability === 'ios' ? availability : null;
 };
 
 const subscribe = (listener: () => void): (() => void) => {
@@ -109,6 +122,7 @@ export const resetInstallPromptState = (): void => {
 
 export interface InstallPrompt {
   mode: InstallMode;
+  availability: InstallAvailability;
   install: () => Promise<'accepted' | 'dismissed' | null>;
   dismiss: () => void;
 }
@@ -116,9 +130,10 @@ export interface InstallPrompt {
 /** Install offer of this device for the floating card (InstallPrompt) */
 export const useInstallPrompt = (): InstallPrompt => {
   const mode = useSyncExternalStore(subscribe, getInstallMode, getServerSnapshot);
+  const availability = useSyncExternalStore(subscribe, getInstallAvailability, () => 'installed' as const);
   const install = useCallback(() => promptInstall(), []);
   const dismiss = useCallback(() => dismissInstall(), []);
-  return { mode, install, dismiss };
+  return { mode, availability, install, dismiss };
 };
 
 export default useInstallPrompt;

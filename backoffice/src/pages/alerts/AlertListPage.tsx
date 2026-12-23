@@ -111,9 +111,12 @@ export function AlertListPage() {
   const renderTarget = (alert: AlertInfo) => {
     if (alert.kind === AlertKind.Article) {
       return (
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-foreground">
-          <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate">{alert.articleTitle ?? t('alerts.articleRemoved')}</span>
+        <span
+          className="flex w-56 items-start gap-1.5 text-sm text-foreground"
+          title={alert.articleTitle ?? undefined}
+        >
+          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="line-clamp-2 min-w-0 break-words">{alert.articleTitle ?? t('alerts.articleRemoved')}</span>
         </span>
       );
     }
@@ -124,10 +127,11 @@ export function AlertListPage() {
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          title={alert.externalUrl}
+          className="flex w-56 items-start gap-1.5 text-sm font-medium text-primary hover:underline"
         >
-          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{alert.externalUrl.replace(/^https:\/\//, '')}</span>
+          <ExternalLink className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 truncate">{alert.externalUrl.replace(/^https:\/\//, '')}</span>
         </a>
       );
     }
@@ -259,8 +263,8 @@ export function AlertListPage() {
                         <td className="whitespace-nowrap px-5 py-4 text-sm text-foreground">
                           {kindLabels[alert.kind] ?? '—'}
                         </td>
-                        <td className="max-w-[16rem] px-5 py-4">{renderTarget(alert)}</td>
-                        <td className="px-5 py-4">
+                        <td className="px-5 py-4">{renderTarget(alert)}</td>
+                        <td className="whitespace-nowrap px-5 py-4">
                           <span className={cn('badge-status', statusBadge[alert.status])}>
                             <span className="badge-dot" aria-hidden="true" />
                             {statusLabels[alert.status] ?? '—'}

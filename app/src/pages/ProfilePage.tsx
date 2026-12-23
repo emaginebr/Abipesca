@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Bell, ChevronRight, Globe, KeyRound, LogOut, Mail } from 'lucide-react';
+import { Bell, CheckCircle2, ChevronRight, Download, Globe, KeyRound, LogOut, Mail } from 'lucide-react';
 import { usePushStatus } from '../hooks/usePushStatus';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useSignOut } from '../Contexts/ConectaAuthProvider';
@@ -94,6 +95,53 @@ const NotificationsRow = () => {
 };
 
 /**
+ * "Instalar o app" — always on the profile (even after "Agora não" on the floating card):
+ * native dialog when the browser offers it, steps for iPhone/iPad or the browser menu otherwise,
+ * "App instalado" when opened from the home screen.
+ */
+const InstallAppRow = () => {
+  const { t } = useTranslation();
+  const { availability, install } = useInstallPrompt();
+
+  if (availability === 'installed') {
+    return (
+      <div className="flex min-h-[64px] items-center gap-3 px-4 py-3">
+        <RowIcon Icon={CheckCircle2} color="#009E7F" />
+        <RowText label={t('pwa.install.installedLabel')} sub={t('pwa.install.installedSub')} />
+      </div>
+    );
+  }
+
+  if (availability === 'prompt') {
+    return (
+      <button
+        type="button"
+        onClick={() => void install()}
+        className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-conecta-bege/60"
+      >
+        <RowIcon Icon={Download} color="#004E7C" />
+        <RowText label={t('pwa.install.profileLabel')} sub={t('pwa.install.profileSub')} />
+        <ChevronRight aria-hidden="true" className="size-4 text-conecta-cinza-60" />
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex min-h-[64px] items-start gap-3 px-4 py-3">
+      <RowIcon Icon={Download} color="#004E7C" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-conecta-display text-[14px] font-semibold tracking-[-0.01em] text-conecta-marinho">
+          {t('pwa.install.profileLabel')}
+        </span>
+        <span className="mt-0.5 block text-[12px] leading-snug text-conecta-cinza-texto">
+          {availability === 'ios' ? t('pwa.install.iosBody') : t('pwa.install.manualSub')}
+        </span>
+      </span>
+    </div>
+  );
+};
+
+/**
  * Profile (prototype `ScreenProfile`) with real data only: name, e-mail, language, notifications on
  * this device, change password, app version and sign out. Fake counters, company, plan and theme are
  * not shown.
@@ -154,6 +202,7 @@ export const ProfilePage = () => {
       </Group>
 
       <Group title={t('profile.about')}>
+        <InstallAppRow />
         <AppVersionRow />
       </Group>
 

@@ -229,6 +229,11 @@ const en: ConectaResources = {
       install: 'Install',
       notNow: 'Not now',
       gotIt: 'Got it',
+      profileLabel: 'Install the app',
+      profileSub: 'Quick access from the home screen',
+      manualSub: 'In the browser menu, choose "Install app" or "Add to Home screen".',
+      installedLabel: 'App installed',
+      installedSub: 'You are using the installed app on this device.',
     },
     version: {
       label: 'Version',

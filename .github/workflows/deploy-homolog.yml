@@ -345,6 +345,13 @@ jobs:
             printf '%s' "${!var}" > "$tmp/$key"
             args+=("--from-file=$key=$tmp/$key")
           done
+          # O appsettings.json liga o S3 (BucketName) e a API recusa subir sem as chaves. Sem o par de
+          # chaves de homologação, o bucket vazio desliga o S3 (upload de imagens indisponível).
+          if [[ -z "${ABIPESCA_HOMOLOG_S3_ACCESS_KEY:-}" || -z "${ABIPESCA_HOMOLOG_S3_SECRET_KEY:-}" ]]; then
+            echo "::warning::S3 desligado em homologação: defina ABIPESCA_HOMOLOG_S3_ACCESS_KEY e ABIPESCA_HOMOLOG_S3_SECRET_KEY para ligar o upload de imagens."
+            : > "$tmp/S3__BucketName"
+            args+=("--from-file=S3__BucketName=$tmp/S3__BucketName")
+          fi
           kubectl -n "$NAMESPACE" create secret generic abipesca-api-secrets \
             "${args[@]}" \
             --dry-run=client -o yaml | kubectl apply -f -

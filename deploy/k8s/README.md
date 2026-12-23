@@ -5,9 +5,9 @@ skill `k8s-deploy`), atrás do Cloudflare Tunnel `emagine-k8s` e do ingress-ngin
 
 | Endereço | Serviço |
 |---|---|
-| https://app.abipesca.v7x.site | `abipesca-app` — PWA Conecta (`/app`) |
-| https://backoffice.abipesca.v7x.site | `abipesca-backoffice` — painel (`/backoffice`) |
-| https://api.abipesca.v7x.site | `abipesca-api` — API direta (`/health`, `/swagger`) |
+| https://app-abipesca.v7x.site | `abipesca-app` — PWA Conecta (`/app`) |
+| https://backoffice-abipesca.v7x.site | `abipesca-backoffice` — painel (`/backoffice`) |
+| https://api-abipesca.v7x.site | `abipesca-api` — API direta (`/health`, `/swagger`) |
 
 - Namespace: `abipesca-homolog`. Manifestos: `deploy/k8s/abipesca-homolog/` (Kustomize).
 - Os fronts chamam a API pelo próprio endereço (`/api/abipesca/...`): o nginx de cada imagem encaminha
@@ -87,16 +87,16 @@ no secret `ABIPESCA_HOMOLOG_PUSH_VAPID_PRIVATE_KEY`. Sem as duas, o push fica de
 
 ### 1.5 Rotas na Cloudflare
 
-Pré-requisito: o domínio `v7x.site` precisa estar na Cloudflare (hoje os nameservers são da
-Namecheap — troque-os no registrador para os indicados pela Cloudflare).
+O domínio `v7x.site` está na Cloudflare (nameservers `*.ns.cloudflare.com`).
 
-1. Zero Trust → Networks → Tunnels → `emagine-k8s` → **Public Hostnames** → adicione, para cada host
-   `app.abipesca.v7x.site`, `backoffice.abipesca.v7x.site` e `api.abipesca.v7x.site`:
-   Service `HTTP` → `ingress-nginx-controller.ingress-nginx.svc.cluster.local:80`.
+1. Zero Trust → Networks → Tunnels → `emagine-k8s` → **Add route → Published application** (ou
+   **Public Hostnames**), uma rota por host — Subdomain `app-abipesca`, `backoffice-abipesca` e
+   `api-abipesca`, Domain `v7x.site`, Service `HTTP` →
+   `ingress-nginx-controller.ingress-nginx.svc.cluster.local:80` (não altere o Host header).
 2. Confira em DNS que cada host virou um CNAME `<tunnel-id>.cfargotunnel.com` **proxied**; se não, crie à mão.
 3. SSL/TLS → Edge Certificates: **Always Use HTTPS** ligado (leva `http://` para `https://`).
-   Os hosts têm dois níveis (`*.abipesca.v7x.site`): se o certificado universal não cobrir, ative um
-   certificado avançado para `*.abipesca.v7x.site`.
+   Os hosts têm um nível só (`*.v7x.site`): o certificado universal gratuito cobre os três. Não use
+   subdomínios de dois níveis (`app.abipesca.v7x.site`): exigiriam certificado avançado (pago).
 
 ## 2. Publicar
 
@@ -110,7 +110,7 @@ pods, eventos e logs. A versão exibida no app é a tag GitVersion mais próxima
 
 ### Primeiro editor (banco vazio)
 
-1. Cadastre o usuário em https://api.abipesca.v7x.site/swagger → `POST /auth/register`.
+1. Cadastre o usuário em https://api-abipesca.v7x.site/swagger → `POST /auth/register`.
 2. Dê o papel de editor no banco de homologação:
    ```sql
    INSERT INTO app_user_roles (user_id, role_id)
@@ -121,11 +121,11 @@ pods, eventos e logs. A versão exibida no app é a tag GitVersion mais próxima
 ## 3. Validar por dentro (antes ou sem DNS)
 
 ```bash
-for host in app.abipesca.v7x.site backoffice.abipesca.v7x.site; do path=/healthz; \
+for host in app-abipesca.v7x.site backoffice-abipesca.v7x.site; do path=/healthz; \
   kubectl -n abipesca-homolog run "check-${host%%.*}" --restart=Never --image=curlimages/curl:8.17.0 --command -- \
   sh -c "curl -s -H Host:$host -H X-Forwarded-Proto:https http://ingress-nginx-controller.ingress-nginx.svc.cluster.local$path"; done
 kubectl -n abipesca-homolog run check-api --restart=Never --image=curlimages/curl:8.17.0 --command -- \
-  sh -c "curl -s -H Host:api.abipesca.v7x.site http://ingress-nginx-controller.ingress-nginx.svc.cluster.local/health"
+  sh -c "curl -s -H Host:api-abipesca.v7x.site http://ingress-nginx-controller.ingress-nginx.svc.cluster.local/health"
 kubectl -n abipesca-homolog wait --for=jsonpath='{.status.phase}'=Succeeded pod/check-app pod/check-backoffice pod/check-api --timeout=90s
 kubectl -n abipesca-homolog logs check-app; kubectl -n abipesca-homolog logs check-backoffice; kubectl -n abipesca-homolog logs check-api
 kubectl -n abipesca-homolog delete pod check-app check-backoffice check-api

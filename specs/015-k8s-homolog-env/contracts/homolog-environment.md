@@ -3,9 +3,9 @@
 ## Endereços
 | URL | Destino |
 |---|---|
-| `https://app.abipesca.v7x.site/` → `/app/` | app Conecta; API em `/api/abipesca/*` (proxy do nginx do app) |
-| `https://backoffice.abipesca.v7x.site/` → `/backoffice/` | backoffice; API em `/api/abipesca/*` |
-| `https://api.abipesca.v7x.site/health` | API direta (`/health`, `/auth/*`, `/news/*`, `/swagger`) |
+| `https://app-abipesca.v7x.site/` → `/app/` | app Conecta; API em `/api/abipesca/*` (proxy do nginx do app) |
+| `https://backoffice-abipesca.v7x.site/` → `/backoffice/` | backoffice; API em `/api/abipesca/*` |
+| `https://api-abipesca.v7x.site/health` | API direta (`/health`, `/auth/*`, `/news/*`, `/swagger`) |
 
 ## Pipeline `Deploy Homolog` (workflow_dispatch)
 - Inputs: `ref` (padrão `main`), `skip_tests` (bool).

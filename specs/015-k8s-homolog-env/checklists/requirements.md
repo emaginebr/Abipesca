@@ -33,5 +33,5 @@
 
 - Feature de infraestrutura: nomes como cluster/Cloudflare aparecem só em Assumptions, por serem
   requisito explícito do pedido (/k8s-deploy).
-- Esclarecido: FR-003 = fronts pela mesma origem (`/api/abipesca`), API também em api.abipesca.v7x.site;
+- Esclarecido: FR-003 = fronts pela mesma origem (`/api/abipesca`), API também em api-abipesca.v7x.site;
   FR-008 = PostgreSQL gerenciado da DigitalOcean via secret com a connection string.

@@ -1,6 +1,6 @@
 # Deploy Homolog — publica o ambiente de HOMOLOGAÇÃO do Abipesca no cluster Kubernetes
 # do-nyc2-emagine-k8s (skill k8s-deploy), namespace abipesca-homolog:
-#   https://app.abipesca.v7x.site · https://backoffice.abipesca.v7x.site · https://api.abipesca.v7x.site
+#   https://app-abipesca.v7x.site · https://backoffice-abipesca.v7x.site · https://api-abipesca.v7x.site
 # Só manual (Actions → Deploy Homolog → Run workflow), escolhendo a branch ou tag.
 # Guia de operação (bootstrap, secrets, rollback, Cloudflare): deploy/k8s/README.md.
 name: Deploy Homolog
@@ -230,7 +230,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: homolog
-      url: https://app.abipesca.v7x.site
+      url: https://app-abipesca.v7x.site
     env:
       SHA: ${{ needs.images.outputs.sha }}
       REFTAG: ${{ needs.images.outputs.reftag }}
@@ -428,9 +428,9 @@ jobs:
             echo "## Deploy de homologação (Kubernetes)"
             echo ""
             echo "- Resultado: \`$JOB_STATUS\`"
-            echo "- App: https://app.abipesca.v7x.site"
-            echo "- Backoffice: https://backoffice.abipesca.v7x.site"
-            echo "- API: https://api.abipesca.v7x.site/health"
+            echo "- App: https://app-abipesca.v7x.site"
+            echo "- Backoffice: https://backoffice-abipesca.v7x.site"
+            echo "- API: https://api-abipesca.v7x.site/health"
             echo "- Ref: \`$INPUT_REF\` · commit \`$SHA\` · tag da ref \`$REFTAG\`"
             echo "- Disparado por: \`$ACTOR\`"
           } >> "$GITHUB_STEP_SUMMARY"

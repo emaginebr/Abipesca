@@ -17,7 +17,7 @@
 - [X] T004 [US1] Criar deploy/k8s/abipesca-homolog/kustomization.yaml (namespace, labels, imagens)
 - [X] T005 [P] [US1] Criar deploy/k8s/abipesca-homolog/api-configmap.yaml, api-deployment.yaml, api-service.yaml
 - [X] T006 [P] [US1] Criar deploy/k8s/abipesca-homolog/app-deployment.yaml, app-service.yaml, backoffice-deployment.yaml, backoffice-service.yaml
-- [X] T007 [US1] Criar deploy/k8s/abipesca-homolog/ingress.yaml com os hosts app/backoffice/api.abipesca.v7x.site
+- [X] T007 [US1] Criar deploy/k8s/abipesca-homolog/ingress.yaml com os hosts app/backoffice/api-abipesca.v7x.site
 - [X] T008 [US1] Criar .github/workflows/deploy-homolog.yml (manual, concurrency, testes, manifestos, 3 imagens, deploy, diagnóstico, resumo)
 
 ## Phase 4: User Story 2 — Usar o sistema como usuário real (P1)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -33,6 +33,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { hintClass, inputClass as baseInputClass, labelClass } from '../../components/auth/FormControls';
 import { AlertIconColorPicker } from '../../components/alerts/AlertIconColorPicker';
 import { useAlerts } from '../../hooks/useAlerts';
+import { useNewsCategories } from '../../hooks/useNewsCategories';
 import {
   ALERT_MESSAGE_MAX,
   ALERT_URL_MAX,
@@ -55,6 +56,8 @@ interface FormState {
   articleId: number | null;
   articleTitle: string | null;
   externalUrl: string;
+  /** News category; null = "Sem categoria" (feature 014) */
+  categoryId: number | null;
 }
 
 const EMPTY_FORM: FormState = {
@@ -65,6 +68,7 @@ const EMPTY_FORM: FormState = {
   articleId: null,
   articleTitle: null,
   externalUrl: '',
+  categoryId: null,
 };
 
 const formFromAlert = (alert: AlertInfo): FormState => ({
@@ -75,6 +79,7 @@ const formFromAlert = (alert: AlertInfo): FormState => ({
   articleId: alert.articleId,
   articleTitle: alert.articleTitle,
   externalUrl: alert.externalUrl ?? '',
+  categoryId: alert.category?.categoryId ?? null,
 });
 
 const KIND_OPTIONS: Array<{ kind: AlertKindValue; icon: typeof MessageSquareText; labelKey: string; hintKey: string }> = [
@@ -90,7 +95,10 @@ export function AlertEditPage() {
   const { t } = useTranslation(ADMIN_NAMESPACE);
   const { language } = useLanguage();
   const { getAlert, createAlert, updateAlert, searchPublishedArticles } = useAlerts();
+  const { flatTree, loadCategories } = useNewsCategories();
   const kindGroupId = useId();
+  /** The editor picked the category by hand: choosing an article no longer suggests its category. */
+  const categoryTouchedRef = useRef(false);
 
   const alertId = id ? Number(id) : null;
   const isEditMode = alertId !== null;
@@ -131,6 +139,8 @@ export function AlertEditPage() {
       const loaded = await getAlert(alertId);
       setAlert(loaded);
       setForm(formFromAlert(loaded));
+      // An existing alert already has its category decided: keep it when the article changes
+      categoryTouchedRef.current = loaded.category !== null;
     } catch (err) {
       setLoadError(getApiErrorMessage(err, t, 'alerts.failedToLoad'));
     } finally {
@@ -141,6 +151,22 @@ export function AlertEditPage() {
   useEffect(() => {
     loadAlert();
   }, [loadAlert]);
+
+  useEffect(() => {
+    loadCategories().catch(() => toast.error(t('alerts.categoriesLoadFailed')));
+  }, [loadCategories, t]);
+
+  const categoryTitle = (categoryId: number | null): string | null => {
+    if (categoryId === null) return null;
+    const found = flatTree.find((c) => c.categoryId === categoryId);
+    if (found) return found.title;
+    return alert?.category?.categoryId === categoryId ? alert.category.title : null;
+  };
+
+  const changeCategory = (value: string) => {
+    categoryTouchedRef.current = true;
+    setField('categoryId', value ? Number(value) : null);
+  };
 
   // Debounced search of published articles while the kind is "Notícia" and none is chosen
   const showArticleSearch = form.kind === AlertKind.Article && form.articleId === null && !lockedToArticle;
@@ -165,8 +191,10 @@ export function AlertEditPage() {
       articleTitle: article.title,
       // Suggest the title as the message when the editor has not written one yet
       message: prev.message.trim() ? prev.message : sanitizeAlertMessage(article.title).trim().slice(0, ALERT_MESSAGE_MAX),
+      // Suggest the article's category while the editor has not chosen one by hand
+      categoryId: categoryTouchedRef.current ? prev.categoryId : article.category?.categoryId ?? null,
     }));
-    setErrors((prev) => ({ ...prev, articleId: undefined, message: undefined }));
+    setErrors((prev) => ({ ...prev, articleId: undefined, message: undefined, categoryId: undefined }));
   };
 
   const clearArticle = () => {
@@ -189,6 +217,7 @@ export function AlertEditPage() {
       color: form.color,
       articleId: form.kind === AlertKind.Article ? form.articleId : null,
       externalUrl: form.kind === AlertKind.External ? form.externalUrl.trim() : null,
+      categoryId: form.categoryId,
     };
 
     setSaving(true);
@@ -465,6 +494,30 @@ export function AlertEditPage() {
                 </div>
               )}
 
+              {/* Category (optional, news categories) */}
+              <div>
+                <label htmlFor="alert-category" className={labelClass}>{t('alerts.fieldCategory')}</label>
+                <select
+                  id="alert-category"
+                  value={form.categoryId ?? ''}
+                  onChange={(e) => changeCategory(e.target.value)}
+                  aria-invalid={Boolean(errors.categoryId)}
+                  aria-describedby="alert-category-hint"
+                  className={inputClass(Boolean(errors.categoryId))}
+                >
+                  <option value="">{t('alerts.noCategory')}</option>
+                  {flatTree.map((c) => (
+                    <option key={c.categoryId} value={c.categoryId}>
+                      {`${'\u00A0\u00A0'.repeat(c.depth)}${c.depth > 0 ? '└ ' : ''}${c.title}`}
+                    </option>
+                  ))}
+                </select>
+                <p id="alert-category-hint" className={cn(hintClass, 'mt-1.5')}>
+                  {form.kind === AlertKind.Article ? t('alerts.categoryHintArticle') : t('alerts.categoryHint')}
+                </p>
+                <FieldError field="categoryId" />
+              </div>
+
               {/* Icon + color + live preview */}
               <AlertIconColorPicker
                 icon={form.icon}
@@ -473,6 +526,7 @@ export function AlertEditPage() {
                 onColorChange={(value) => setField('color', value)}
                 message={form.message}
                 kind={form.kind}
+                categoryTitle={categoryTitle(form.categoryId)}
                 iconError={errors.icon?.[0] ?? null}
                 colorError={errors.color?.[0] ?? null}
               />

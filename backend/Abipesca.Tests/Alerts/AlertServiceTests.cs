@@ -23,6 +23,7 @@ public class AlertServiceTests
     private readonly Mock<IAlertReadRepository> _reads = new();
     private readonly Mock<IPushSubscriptionRepository<PushSubscription>> _subscriptions = new();
     private readonly Mock<INewsArticleRepository<Article>> _articles = new();
+    private readonly Mock<INewsCategoryRepository<Category>> _categories = new();
     private readonly Mock<IWebPushAppService> _webPush = new();
     private readonly AlertService _sut;
 
@@ -32,10 +33,11 @@ public class AlertServiceTests
         _alerts.Setup(a => a.UpdateAsync(It.IsAny<Alert>())).ReturnsAsync((Alert a) => a);
         _alerts.Setup(a => a.GetByIdAsync(50)).ReturnsAsync(() => new Alert { AlertId = 50, Status = AlertStatus.Published });
         _webPush.SetupGet(w => w.IsEnabled).Returns(true);
+        _categories.Setup(c => c.ExistsAsync(4)).ReturnsAsync(true);
         _subscriptions.Setup(s => s.ListAsync(It.IsAny<long>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<PushSubscription>());
 
-        _sut = new AlertService(_alerts.Object, _reads.Object, _subscriptions.Object, _articles.Object, _webPush.Object,
+        _sut = new AlertService(_alerts.Object, _reads.Object, _subscriptions.Object, _articles.Object, _categories.Object, _webPush.Object,
             new AlertInsertInfoValidator(), new ArticleAlertInsertInfoValidator(),
             Options.Create(new AlertsSettings()), Options.Create(new PushSettings()),
             new FixedTimeProvider(NOW), NullLogger<AlertService>.Instance);
@@ -54,6 +56,102 @@ public class AlertServiceTests
         Color = "navy",
         Status = AlertStatus.Pending
     };
+
+    // ---------- category ----------
+
+    [Fact]
+    public async Task Insert_WithExistingCategory_ShouldStoreIt()
+    {
+        Alert? saved = null;
+        _alerts.Setup(a => a.InsertAsync(It.IsAny<Alert>())).Callback((Alert a) => { a.AlertId = 50; saved = a; }).ReturnsAsync((Alert a) => a);
+
+        await _sut.InsertAsync(new AlertInsertInfo { Kind = 1, Message = "Defeso", Icon = "calendar", Color = "yellow", CategoryId = 4 }, 3);
+
+        saved!.CategoryId.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task Insert_WithUnknownCategory_ShouldThrowAndNotSave()
+    {
+        var act = () => _sut.InsertAsync(new AlertInsertInfo { Kind = 1, Message = "Defeso", Icon = "calendar", Color = "yellow", CategoryId = 99 }, 3);
+
+        (await act.Should().ThrowAsync<ValidationException>()).WithMessage(AlertService.CATEGORY_NOT_FOUND);
+        _alerts.Verify(a => a.InsertAsync(It.IsAny<Alert>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Update_ShouldClearCategoryWhenNull()
+    {
+        var alert = new Alert { AlertId = 50, Kind = AlertKind.Standalone, Source = AlertSource.Manual, Status = AlertStatus.Published, CategoryId = 4 };
+        _alerts.Setup(a => a.GetByIdAsync(50)).ReturnsAsync(alert);
+
+        await _sut.UpdateAsync(50, new AlertInsertInfo { Kind = 1, Message = "Defeso", Icon = "calendar", Color = "yellow", CategoryId = null });
+
+        alert.CategoryId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Update_ArticleFormAlert_ShouldChangeCategory()
+    {
+        var alert = PendingArticleAlert(11);
+        alert.AlertId = 50;
+        _alerts.Setup(a => a.GetByIdAsync(50)).ReturnsAsync(alert);
+
+        await _sut.UpdateAsync(50, new AlertInsertInfo { Kind = 2, Message = "Nova portaria", Icon = "flag", Color = "navy", CategoryId = 4 });
+
+        alert.CategoryId.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task UpsertForArticle_ShouldStoreCategory()
+    {
+        Alert? saved = null;
+        _alerts.Setup(a => a.InsertAsync(It.IsAny<Alert>())).Callback((Alert a) => saved = a).ReturnsAsync((Alert a) => a);
+        var info = FormAlert();
+        info.CategoryId = 4;
+
+        var result = await _sut.UpsertForArticleAsync(11, info, 3);
+
+        saved!.CategoryId.Should().Be(4);
+        result!.CategoryId.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task UpsertForArticle_WithUnknownCategory_ShouldThrow()
+    {
+        var info = FormAlert();
+        info.CategoryId = 99;
+
+        var act = () => _sut.UpsertForArticleAsync(11, info, 3);
+
+        (await act.Should().ThrowAsync<ValidationException>()).WithMessage(AlertService.CATEGORY_NOT_FOUND);
+    }
+
+    [Fact]
+    public async Task Search_ShouldPassCategoryFilter()
+    {
+        _alerts.Setup(a => a.SearchAsync(1, 20, 4)).ReturnsAsync((new List<Alert>(), 0));
+
+        await _sut.SearchAsync(1, 20, 4);
+
+        _alerts.Verify(a => a.SearchAsync(1, 20, 4), Times.Once);
+    }
+
+    [Fact]
+    public void ToMemberInfo_ShouldExposeCategory()
+    {
+        var alert = new Alert
+        {
+            AlertId = 1, Kind = AlertKind.Standalone, Status = AlertStatus.Published, PublishedAt = NOW, CreatedAt = NOW,
+            CategoryId = 4, Category = new Category { CategoryId = 4, Title = "Mercado" }
+        };
+
+        var info = alert.ToMemberInfo(null, null, NOW);
+
+        info.Category!.Title.Should().Be("Mercado");
+        info.Category.CategoryId.Should().Be(4);
+        new Alert { CreatedAt = NOW }.ToMemberInfo(null, null, NOW).Category.Should().BeNull();
+    }
 
     // ---------- manual create ----------
 

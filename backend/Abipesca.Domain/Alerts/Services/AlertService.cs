@@ -17,6 +17,7 @@ public class AlertService : IAlertService
 {
     public const string ALERT_NOT_FOUND = "Alerta não encontrado.";
     public const string ARTICLE_NOT_FOUND = "Notícia não encontrada.";
+    public const string CATEGORY_NOT_FOUND = "Categoria não encontrada.";
     public const string ARTICLE_NOT_PUBLISHED = "A notícia do alerta precisa estar publicada.";
     /// <summary>Alerts dispatched per worker cycle (the rest go in the next cycle).</summary>
     public const int DISPATCH_BATCH = 20;
@@ -27,6 +28,7 @@ public class AlertService : IAlertService
     private readonly IAlertReadRepository _readRepository;
     private readonly IPushSubscriptionRepository<PushSubscription> _subscriptionRepository;
     private readonly INewsArticleRepository<Article> _articleRepository;
+    private readonly INewsCategoryRepository<Category> _categoryRepository;
     private readonly IWebPushAppService _webPush;
     private readonly IValidator<AlertInsertInfo> _insertValidator;
     private readonly IValidator<ArticleAlertInsertInfo> _articleAlertValidator;
@@ -40,6 +42,7 @@ public class AlertService : IAlertService
         IAlertReadRepository readRepository,
         IPushSubscriptionRepository<PushSubscription> subscriptionRepository,
         INewsArticleRepository<Article> articleRepository,
+        INewsCategoryRepository<Category> categoryRepository,
         IWebPushAppService webPush,
         IValidator<AlertInsertInfo> insertValidator,
         IValidator<ArticleAlertInsertInfo> articleAlertValidator,
@@ -52,6 +55,7 @@ public class AlertService : IAlertService
         _readRepository = readRepository;
         _subscriptionRepository = subscriptionRepository;
         _articleRepository = articleRepository;
+        _categoryRepository = categoryRepository;
         _webPush = webPush;
         _insertValidator = insertValidator;
         _articleAlertValidator = articleAlertValidator;
@@ -65,10 +69,10 @@ public class AlertService : IAlertService
 
     // ---------- editor ----------
 
-    public async Task<PagedResult<AlertInfo>> SearchAsync(int? page, int? pageSize)
+    public async Task<PagedResult<AlertInfo>> SearchAsync(int? page, int? pageSize, long? categoryId = null)
     {
         var (p, size) = ClampPaging(page, pageSize);
-        var (items, total) = await _alertRepository.SearchAsync(p, size);
+        var (items, total) = await _alertRepository.SearchAsync(p, size, categoryId);
         return new PagedResult<AlertInfo>
         {
             Items = items.Select(a => a.ToInfo()).ToList(),
@@ -89,6 +93,7 @@ public class AlertService : IAlertService
         alert.SetContent(AlertCatalog.NormalizeMessage(info.Message), AlertCatalog.NormalizeKey(info.Icon),
             AlertCatalog.NormalizeKey(info.Color), now);
         alert.SetTarget(await ResolveArticleTargetAsync(kind, info.ArticleId), NormalizeUrl(kind, info.ExternalUrl));
+        alert.CategoryId = await ResolveCategoryAsync(info.CategoryId);
 
         await _alertRepository.InsertAsync(alert);
         _logger.LogInformation("Alert {AlertId} ({Kind}) published by user {UserId}", alert.AlertId, kind, authorId);
@@ -101,7 +106,7 @@ public class AlertService : IAlertService
         var now = Now;
         if (alert.Source == AlertSource.Article)
         {
-            // Alerts created by the article form keep their kind and article: only the content changes.
+            // Alerts created by the article form keep their kind and article: only content and category change.
             var content = new ArticleAlertInsertInfo { Message = info.Message, Icon = info.Icon, Color = info.Color };
             await _articleAlertValidator.ValidateAndThrowAsync(content);
         }
@@ -117,6 +122,7 @@ public class AlertService : IAlertService
         }
         alert.SetContent(AlertCatalog.NormalizeMessage(info.Message), AlertCatalog.NormalizeKey(info.Icon),
             AlertCatalog.NormalizeKey(info.Color), now);
+        alert.CategoryId = await ResolveCategoryAsync(info.CategoryId);
         await _alertRepository.UpdateAsync(alert);
         return await GetByIdAsync(alertId);
     }
@@ -150,6 +156,7 @@ public class AlertService : IAlertService
             return existing.ToArticleAlertInfo();
 
         await _articleAlertValidator.ValidateAndThrowAsync(info);
+        var categoryId = await ResolveCategoryAsync(info.CategoryId);
         var now = Now;
         var alert = existing;
         if (alert == null)
@@ -157,6 +164,7 @@ public class AlertService : IAlertService
             alert = Alert.CreateForArticle(articleId, authorId, now);
             alert.SetContent(AlertCatalog.NormalizeMessage(info.Message), AlertCatalog.NormalizeKey(info.Icon),
                 AlertCatalog.NormalizeKey(info.Color), now);
+            alert.CategoryId = categoryId;
             try
             {
                 await _alertRepository.InsertAsync(alert);
@@ -171,6 +179,7 @@ public class AlertService : IAlertService
         {
             alert.SetContent(AlertCatalog.NormalizeMessage(info.Message), AlertCatalog.NormalizeKey(info.Icon),
                 AlertCatalog.NormalizeKey(info.Color), now);
+            alert.CategoryId = categoryId;
             await _alertRepository.UpdateAsync(alert);
         }
 
@@ -346,6 +355,15 @@ public class AlertService : IAlertService
         if (!article.IsPublishedAndDue(Now))
             throw new ValidationException(ARTICLE_NOT_PUBLISHED);
         return article.ArticleId;
+    }
+
+    private async Task<long?> ResolveCategoryAsync(long? categoryId)
+    {
+        if (categoryId == null)
+            return null;
+        if (!await _categoryRepository.ExistsAsync(categoryId.Value))
+            throw new ValidationException(CATEGORY_NOT_FOUND);
+        return categoryId;
     }
 
     private static string? NormalizeUrl(AlertKind kind, string? url) =>

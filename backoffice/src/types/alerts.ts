@@ -33,6 +33,12 @@ export interface AlertAuthorRef {
   name: string;
 }
 
+/** Category reference embedded in an alert (news categories, feature 014) */
+export interface AlertCategoryRef {
+  categoryId: number;
+  title: string;
+}
+
 /** Alert (editor view) — GET /news/alerts and /news/alerts/{id} */
 export interface AlertInfo {
   alertId: number;
@@ -43,6 +49,8 @@ export interface AlertInfo {
   icon: string;
   /** Color key (research D6) */
   color: string;
+  /** Optional category (feature 014); null when "Sem categoria" */
+  category: AlertCategoryRef | null;
   articleId: number | null;
   articleTitle: string | null;
   articleSlug: string | null;
@@ -65,12 +73,16 @@ export interface AlertInsertInfo {
   articleId: number | null;
   /** Required when kind = External (absolute https:// URL); null otherwise */
   externalUrl: string | null;
+  /** News category id; null = "Sem categoria". Nonexistent → 400 "Categoria não encontrada." */
+  categoryId: number | null;
 }
 
 /** Query string of GET /news/alerts */
 export interface AlertSearchParams {
   page?: number;
   pageSize?: number;
+  /** Filters by category; omitted = all */
+  categoryId?: number | null;
 }
 
 /** Alert embedded in the article payload (ArticleInsertInfo.alert) — sent as null when unchecked */
@@ -78,6 +90,7 @@ export interface ArticleAlertInput {
   message: string;
   icon: string;
   color: string;
+  categoryId?: number | null;
 }
 
 /** Alert embedded in the article response (ArticleInfo.alert) */
@@ -86,6 +99,7 @@ export interface ArticleAlertInfo {
   message: string;
   icon: string;
   color: string;
+  categoryId: number | null;
   status: AlertStatusValue;
   publishedAt: string | null;
 }

@@ -83,7 +83,7 @@ The API uses:
   last seen news cached by the app in localStorage for offline use
 - Own copy of `AuthProvider`/`authService`; same session as the backoffice through the shared
   localStorage key `abipesca_token` (change it in both projects or neither); news from the backend's
-  public `/news` routes. BI and Alerts screens of the prototype are not implemented yet
+  public `/news` routes. BI screen of the prototype is not implemented yet
 
 ### Backoffice (`backoffice/`) — admin panel
 
@@ -117,7 +117,8 @@ The API uses:
   policy `NewsEditor`, per-user daily quota (`Ai__DailyTextLimit`/`Ai__DailyImageLimit`) logged in `ai_generations`;
   429 quota, 502 provider failure, 503 disabled. Backoffice only (app Conecta and mobile untouched)
 - Alerts module (spec 013): tables `alerts`, `push_subscriptions`, `alert_reads` (migration `AddAlerts`); kinds
-  Standalone/Article/External, icon/color from fixed catalogs (`AlertCatalog`). Editor routes `/news/alerts` (policy
+  Standalone/Article/External, icon/color from fixed catalogs (`AlertCatalog`). Optional news category (`category_id`, FK `ON DELETE SET NULL`, migration `AddAlertCategory`;
+  `GET /news/alerts?categoryId=`); the app filters the loaded feed by category (chips) and shows a header bell. Editor routes `/news/alerts` (policy
   `NewsEditor`, published on create; kind Article needs a published article); article form `alert` field creates at most
   one Pending alert per article, released when the article is published. Member routes `GET /me/alerts` (90 days,
   `isNew`/`unreadCount`), `GET /me/alerts/unread-count`, `POST /me/alerts/read`, `POST|DELETE /me/push-subscriptions`;

@@ -5,7 +5,14 @@ import { ApiError, TOKEN_STORAGE_KEY } from './authService';
 const API_BASE = (import.meta.env.VITE_API_URL || '/api/abipesca').replace(/\/+$/, '');
 
 /** Form fields of the alert editor that can receive server errors. */
-export type AlertField = 'kind' | 'message' | 'icon' | 'color' | 'articleId' | 'externalUrl';
+export type AlertField =
+  | 'kind'
+  | 'message'
+  | 'icon'
+  | 'color'
+  | 'articleId'
+  | 'externalUrl'
+  | 'categoryId';
 
 /** Server/client errors grouped by alert form field ('general' when no field matches). */
 export type AlertFieldErrors = Partial<Record<AlertField | 'general', string[]>>;
@@ -15,6 +22,7 @@ export type AlertFieldErrors = Partial<Record<AlertField | 'general', string[]>>
  * Order matters: the most specific patterns come first.
  */
 const FIELD_PATTERNS: Array<[AlertField, RegExp]> = [
+  ['categoryId', /categoria/i],
   ['externalUrl', /\b(link|url|https)\b/i],
   ['articleId', /not[ií]cia/i],
   ['icon', /[ií]cone/i],
@@ -115,6 +123,7 @@ class AlertService {
       page: String(params.page ?? 1),
       pageSize: String(params.pageSize ?? 20),
     });
+    if (params.categoryId != null) query.set('categoryId', String(params.categoryId));
     return this.request<PagedResult<AlertInfo>>(`/news/alerts?${query.toString()}`, 'GET');
   }
 

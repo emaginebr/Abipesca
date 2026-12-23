@@ -8,7 +8,7 @@ public interface IAlertService
     // ---------- editor (policy NewsEditor) ----------
 
     /// <summary>Every alert (pending ones included), newest first.</summary>
-    Task<PagedResult<AlertInfo>> SearchAsync(int? page, int? pageSize);
+    Task<PagedResult<AlertInfo>> SearchAsync(int? page, int? pageSize, long? categoryId = null);
     Task<AlertInfo> GetByIdAsync(long alertId);
 
     /// <summary>Manual alert, published right away (kind Article requires a published article). Push goes out through the worker.</summary>

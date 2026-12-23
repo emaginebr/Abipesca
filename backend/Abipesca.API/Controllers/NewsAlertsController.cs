@@ -28,8 +28,9 @@ public class NewsAlertsController : AbipescaControllerBase
     /// <summary>Paged list, newest first, including the pending article alerts.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<AlertInfo>), StatusCodes.Status200OK)]
-    public Task<IActionResult> Search([FromQuery] int page = 1, [FromQuery] int pageSize = AlertsSettings.DEFAULT_PAGE_SIZE) =>
-        Execute(async () => Ok(await _alertService.SearchAsync(page, pageSize)));
+    public Task<IActionResult> Search([FromQuery] int page = 1, [FromQuery] int pageSize = AlertsSettings.DEFAULT_PAGE_SIZE,
+        [FromQuery] long? categoryId = null) =>
+        Execute(async () => Ok(await _alertService.SearchAsync(page, pageSize, categoryId)));
 
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(AlertInfo), StatusCodes.Status200OK)]

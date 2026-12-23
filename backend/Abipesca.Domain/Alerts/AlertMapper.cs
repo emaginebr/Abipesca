@@ -18,6 +18,7 @@ public static class AlertMapper
         ArticleTitle = alert.Article?.Title,
         ArticleSlug = alert.Article?.Slug,
         ExternalUrl = alert.ExternalUrl,
+        Category = alert.ToCategoryRef(),
         Status = (int)alert.Status,
         PublishedAt = alert.PublishedAt,
         PushSentAt = alert.PushSentAt,
@@ -32,9 +33,16 @@ public static class AlertMapper
         Message = alert.Message,
         Icon = alert.Icon,
         Color = alert.Color,
+        CategoryId = alert.CategoryId,
         Status = (int)alert.Status,
         PublishedAt = alert.PublishedAt
     };
+
+    /// <summary>Null when the alert has no category (or it was deleted).</summary>
+    public static AlertCategoryRef? ToCategoryRef(this Alert alert) =>
+        alert.CategoryId is long id && alert.Category != null
+            ? new AlertCategoryRef { CategoryId = id, Title = alert.Category.Title }
+            : null;
 
     /// <summary>
     /// Member view. Article alerts expose the slug only when the reader can see the article now
@@ -50,6 +58,7 @@ public static class AlertMapper
             Icon = alert.Icon,
             Color = alert.Color,
             ExternalUrl = alert.Kind == AlertKind.External ? alert.ExternalUrl : null,
+            Category = alert.ToCategoryRef(),
             PublishedAt = alert.PublishedAt ?? alert.CreatedAt,
             IsNew = lastReadAt == null || (alert.PublishedAt ?? alert.CreatedAt) > lastReadAt.Value
         };

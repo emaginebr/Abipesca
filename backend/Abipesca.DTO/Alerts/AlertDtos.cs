@@ -16,6 +16,15 @@ public class AlertInsertInfo
     [JsonPropertyName("color")] public string Color { get; set; } = string.Empty;
     [JsonPropertyName("articleId")] public long? ArticleId { get; set; }
     [JsonPropertyName("externalUrl")] public string? ExternalUrl { get; set; }
+    /// <summary>Optional news category; null = no category.</summary>
+    [JsonPropertyName("categoryId")] public long? CategoryId { get; set; }
+}
+
+/// <summary>Category of an alert (current title of the news category).</summary>
+public class AlertCategoryRef
+{
+    [JsonPropertyName("categoryId")] public long CategoryId { get; set; }
+    [JsonPropertyName("title")] public string Title { get; set; } = string.Empty;
 }
 
 /// <summary>Editor view of an alert (any status).</summary>
@@ -33,6 +42,7 @@ public class AlertInfo
     [JsonPropertyName("articleTitle")] public string? ArticleTitle { get; set; }
     [JsonPropertyName("articleSlug")] public string? ArticleSlug { get; set; }
     [JsonPropertyName("externalUrl")] public string? ExternalUrl { get; set; }
+    [JsonPropertyName("category")] public AlertCategoryRef? Category { get; set; }
     /// <summary>AlertStatus: Pending=1, Published=2.</summary>
     [JsonPropertyName("status")] public int Status { get; set; }
     [JsonPropertyName("publishedAt")] public DateTime? PublishedAt { get; set; }
@@ -48,6 +58,8 @@ public class ArticleAlertInsertInfo
     [JsonPropertyName("message")] public string Message { get; set; } = string.Empty;
     [JsonPropertyName("icon")] public string Icon { get; set; } = string.Empty;
     [JsonPropertyName("color")] public string Color { get; set; } = string.Empty;
+    /// <summary>Optional news category of the alert (the form pre-fills it with the article's category).</summary>
+    [JsonPropertyName("categoryId")] public long? CategoryId { get; set; }
 }
 
 /// <summary>The article's automatic alert, returned in ArticleInfo.alert (null when there is none).</summary>
@@ -57,6 +69,7 @@ public class ArticleAlertInfo
     [JsonPropertyName("message")] public string Message { get; set; } = string.Empty;
     [JsonPropertyName("icon")] public string Icon { get; set; } = string.Empty;
     [JsonPropertyName("color")] public string Color { get; set; } = string.Empty;
+    [JsonPropertyName("categoryId")] public long? CategoryId { get; set; }
     /// <summary>AlertStatus: Pending=1 (waiting for the article publication), Published=2.</summary>
     [JsonPropertyName("status")] public int Status { get; set; }
     [JsonPropertyName("publishedAt")] public DateTime? PublishedAt { get; set; }
@@ -75,6 +88,7 @@ public class MemberAlertInfo
     /// <summary>kind=2 and the article is no longer visible to the reader (unpublished, archived, deleted or restricted).</summary>
     [JsonPropertyName("articleUnavailable")] public bool ArticleUnavailable { get; set; }
     [JsonPropertyName("externalUrl")] public string? ExternalUrl { get; set; }
+    [JsonPropertyName("category")] public AlertCategoryRef? Category { get; set; }
     [JsonPropertyName("publishedAt")] public DateTime PublishedAt { get; set; }
     [JsonPropertyName("isNew")] public bool IsNew { get; set; }
 }

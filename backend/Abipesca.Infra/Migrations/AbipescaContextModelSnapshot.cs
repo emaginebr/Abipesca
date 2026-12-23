@@ -87,6 +87,10 @@ namespace Abipesca.Infra.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("author_id");
 
+                    b.Property<long?>("CategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
+
                     b.Property<string>("Color")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -147,6 +151,9 @@ namespace Abipesca.Infra.Migrations
                         .HasFilter("source = 2");
 
                     b.HasIndex("AuthorId");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_alerts_category_id");
 
                     b.HasIndex("PushSentAt")
                         .HasDatabaseName("ix_alerts_push_pending")
@@ -611,9 +618,17 @@ namespace Abipesca.Infra.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_alert_author");
 
+                    b.HasOne("Abipesca.Domain.News.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_alert_category");
+
                     b.Navigation("Article");
 
                     b.Navigation("Author");
+
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("Abipesca.Domain.Alerts.AlertRead", b =>

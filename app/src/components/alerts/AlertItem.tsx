@@ -15,7 +15,8 @@ const kindLabelKey = (kind: number): 'alerts.kindArticle' | 'alerts.kindExternal
 };
 
 /**
- * One alert of the list (prototype `ScreenAlerts` card): tinted icon, kind label, "novo" dot,
+ * One alert of the list (prototype `ScreenAlerts` card): tinted icon, category label (uppercase, in
+ * the alert color — feature 014) followed by the kind, "novo" dot,
  * message and relative time. Tap by kind: Avulso does nothing, Notícia opens the story in the app
  * (or warns that it is unavailable), Externo opens the link outside the app.
  */
@@ -36,10 +37,26 @@ export const AlertItem = ({ alert }: { alert: MemberAlertInfo }) => {
         <Icon className="size-[18px]" style={{ color }} strokeWidth={1.9} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="mb-1 flex items-center gap-2">
-          <span className="font-conecta-display text-[9px] font-bold tracking-conecta-eyebrow" style={{ color }}>
-            {t(kindLabelKey(alert.kind))}
-          </span>
+        <span className="mb-1 flex min-w-0 items-center gap-2">
+          {alert.category ? (
+            <>
+              <span
+                className="truncate font-conecta-display text-[9px] font-bold uppercase tracking-conecta-eyebrow"
+                style={{ color }}
+                data-testid="alert-category"
+              >
+                <span className="sr-only">{t('alerts.categoryLabel')}: </span>
+                {alert.category.title}
+              </span>
+              <span className="shrink-0 font-conecta-display text-[9px] font-bold uppercase tracking-conecta-eyebrow text-conecta-cinza-texto">
+                {t(kindLabelKey(alert.kind))}
+              </span>
+            </>
+          ) : (
+            <span className="font-conecta-display text-[9px] font-bold tracking-conecta-eyebrow" style={{ color }}>
+              {t(kindLabelKey(alert.kind))}
+            </span>
+          )}
           {alert.isNew ? (
             <span className="flex items-center gap-1" data-testid="alert-new">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-conecta-amarelo" />

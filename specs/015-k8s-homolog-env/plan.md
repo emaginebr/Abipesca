@@ -6,8 +6,8 @@
 
 Novo ambiente `Homolog` (skill `dotnet-env`) publicado no cluster compartilhado `do-nyc2-emagine-k8s`
 (skill `k8s-deploy`), namespace `abipesca-homolog`, atrás do Cloudflare Tunnel `emagine-k8s` e do
-ingress-nginx. Três Deployments (api, app, backoffice) e três hosts: `app.abipesca.v7x.site`,
-`backoffice.abipesca.v7x.site`, `api.abipesca.v7x.site`. Pipeline manual `Deploy Homolog`
+ingress-nginx. Três Deployments (api, app, backoffice) e três hosts: `app-abipesca.v7x.site`,
+`backoffice-abipesca.v7x.site`, `api-abipesca.v7x.site`. Pipeline manual `Deploy Homolog`
 (GHCR + kubectl com credencial restrita ao namespace). Banco no PostgreSQL gerenciado da
 DigitalOcean via secret `ABIPESCA_HOMOLOG_CONNECTION_STRING`.
 
@@ -33,7 +33,7 @@ Detalhes em [research.md](research.md), [data-model.md](data-model.md) e
 
 ### Backend (`dotnet-env`)
 - `backend/Abipesca.API/appsettings.Homolog.json`: logs Information, `App:FrontendUrl =
-  https://backoffice.abipesca.v7x.site/backoffice`, connection/JWT vazios (vêm do Secret). `IsProduction()`
+  https://backoffice-abipesca.v7x.site/backoffice`, connection/JWT vazios (vêm do Secret). `IsProduction()`
   é falso em Homolog → Swagger ligado (FR-010); CORS continua só em Development (fronts são mesma origem).
 - S3/IA/Push herdados do `appsettings.json`; a pasta S3 de homologação é `abipesca-homolog` (não mistura
   arquivos com produção). Push só liga com `ABIPESCA_HOMOLOG_PUSH_VAPID_PRIVATE_KEY` + a pública de

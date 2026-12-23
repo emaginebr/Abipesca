@@ -3,7 +3,7 @@
 **Feature Branch**: `015-k8s-homolog-env`
 **Created**: 2026-12-23
 **Status**: Draft
-**Input**: User description: "Crie um novo ambiente de homolog /dotnet-env para funcionar no k8s, use o /k8s-deploy, devem funcionar no endereço https://app.abipesca.v7x.site (app), a api no https://api.abipesca.v7x.site e o backoffice em https://backoffice.abipesca.v7x.site"
+**Input**: User description: "Crie um novo ambiente de homolog /dotnet-env para funcionar no k8s, use o /k8s-deploy, devem funcionar no endereço https://app-abipesca.v7x.site (app), a api no https://api-abipesca.v7x.site e o backoffice em https://backoffice-abipesca.v7x.site"
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -21,8 +21,8 @@ com a versão publicada.
 **Acceptance Scenarios**:
 
 1. **Given** a publicação de uma versão foi disparada, **When** ela termina com sucesso, **Then**
-   `https://app.abipesca.v7x.site` abre o app Conecta, `https://backoffice.abipesca.v7x.site` abre o
-   backoffice e `https://api.abipesca.v7x.site/health` responde que a API e o banco estão saudáveis.
+   `https://app-abipesca.v7x.site` abre o app Conecta, `https://backoffice-abipesca.v7x.site` abre o
+   backoffice e `https://api-abipesca.v7x.site/health` responde que a API e o banco estão saudáveis.
 2. **Given** uma publicação em andamento, **When** os novos componentes sobem, **Then** a versão
    anterior continua respondendo até a nova estar pronta (sem tela fora do ar durante a troca).
 3. **Given** a nova versão não fica saudável, **When** o prazo de publicação se esgota, **Then** a
@@ -111,11 +111,11 @@ publicar, voltar versão, ver logs e ligar os endereços na Cloudflare.
 
 - **FR-001**: O sistema MUST ter um ambiente de execução "Homolog", distinto de Development, Docker e
   Production, com configuração própria não sensível versionada e segredos fora do repositório.
-- **FR-002**: O app Conecta MUST responder em `https://app.abipesca.v7x.site`, o backoffice em
-  `https://backoffice.abipesca.v7x.site` e a API em `https://api.abipesca.v7x.site`.
+- **FR-002**: O app Conecta MUST responder em `https://app-abipesca.v7x.site`, o backoffice em
+  `https://backoffice-abipesca.v7x.site` e a API em `https://api-abipesca.v7x.site`.
 - **FR-003**: O app e o backoffice de homologação MUST consumir a API de homologação pelo caminho
   `/api/abipesca` no próprio endereço de cada um (mesma origem, como hoje), sem depender de liberar
-  outros endereços na API; `https://api.abipesca.v7x.site` MUST responder a mesma API para uso direto
+  outros endereços na API; `https://api-abipesca.v7x.site` MUST responder a mesma API para uso direto
   (integrações, testes, Swagger).
 - **FR-004**: A publicação MUST ser disparada sob demanda, escolhendo a versão (branch ou tag), com
   opção de pular testes para rollback; dois disparos simultâneos MUST esperar um pelo outro.

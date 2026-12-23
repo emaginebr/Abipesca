@@ -211,6 +211,7 @@ public class AbipescaContext : DbContext
             entity.Property(e => e.Icon).HasColumnName("icon").HasMaxLength(AlertCatalog.ICON_MAX_LENGTH).IsRequired();
             entity.Property(e => e.Color).HasColumnName("color").HasMaxLength(AlertCatalog.COLOR_MAX_LENGTH).IsRequired();
             entity.Property(e => e.ArticleId).HasColumnName("article_id");
+            entity.Property(e => e.CategoryId).HasColumnName("category_id");
             entity.Property(e => e.ExternalUrl).HasColumnName("external_url").HasMaxLength(AlertCatalog.EXTERNAL_URL_MAX_LENGTH);
             entity.Property(e => e.Status).HasColumnName("status").HasConversion<int>().IsRequired();
             entity.Property(e => e.PublishedAt).HasColumnName("published_at").HasColumnType("timestamp without time zone");
@@ -223,6 +224,9 @@ public class AbipescaContext : DbContext
             entity.HasIndex(e => e.PushSentAt).HasFilter("status = 2 AND push_sent_at IS NULL").HasDatabaseName("ix_alerts_push_pending");
             entity.HasOne(e => e.Article).WithMany().HasForeignKey(e => e.ArticleId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_alert_article");
+            entity.HasIndex(e => e.CategoryId).HasDatabaseName("ix_alerts_category_id");
+            entity.HasOne(e => e.Category).WithMany().HasForeignKey(e => e.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_alert_category");
             entity.HasOne(e => e.Author).WithMany().HasForeignKey(e => e.AuthorId)
                 .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_alert_author");
         });

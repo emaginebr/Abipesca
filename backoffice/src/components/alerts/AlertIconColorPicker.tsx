@@ -23,6 +23,8 @@ interface AlertIconColorPickerProps {
   /** Message and kind used by the live preview */
   message: string;
   kind?: AlertKindValue;
+  /** Category title shown on the preview (feature 014); null/omitted = no category */
+  categoryTitle?: string | null;
   disabled?: boolean;
   iconError?: string | null;
   colorError?: string | null;
@@ -63,6 +65,7 @@ export function AlertIconColorPicker({
   onColorChange,
   message,
   kind = AlertKind.Standalone,
+  categoryTitle = null,
   disabled = false,
   iconError,
   colorError,
@@ -176,7 +179,7 @@ export function AlertIconColorPicker({
         </div>
       </div>
 
-      {showPreview && <AlertPreview kind={kind} message={message} icon={icon} color={color} />}
+      {showPreview && <AlertPreview kind={kind} message={message} icon={icon} color={color} categoryTitle={categoryTitle} />}
     </div>
   );
 }

@@ -10,11 +10,19 @@ export const AlertKind = {
 } as const;
 export type AlertKind = (typeof AlertKind)[keyof typeof AlertKind];
 
+/** Category of an alert (news categories, specs/014-alert-categories) */
+export interface AlertCategoryRef {
+  categoryId: number;
+  title: string;
+}
+
 /** Item of the member feed (`MemberAlertInfo`) */
 export interface MemberAlertInfo {
   alertId: number;
   kind: AlertKind;
   message: string;
+  /** Optional category (feature 014); null/absent = "sem categoria" (also older offline caches) */
+  category?: AlertCategoryRef | null;
   /** Icon key (research D6) — mapped to a lucide icon by utils/alertVisuals */
   icon: string;
   /** Color key (research D6) — mapped to a palette color by utils/alertVisuals */

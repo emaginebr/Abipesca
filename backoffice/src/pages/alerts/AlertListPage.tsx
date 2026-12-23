@@ -27,6 +27,8 @@ import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { PageHeader } from '../../components/PageHeader';
 import { AlertBadge } from '../../components/alerts/AlertPreview';
 import { useAlerts } from '../../hooks/useAlerts';
+import { useNewsCategories } from '../../hooks/useNewsCategories';
+import { selectClass } from '../../components/auth/FormControls';
 import { AlertKind, AlertSource, AlertStatus, type AlertInfo } from '../../types/alerts';
 
 const PAGE_SIZE = 20;
@@ -42,18 +44,30 @@ export function AlertListPage() {
   const { t } = useTranslation(ADMIN_NAMESPACE);
   const { language } = useLanguage();
   const { page: alerts, loading, error, loadAlerts, deleteAlert } = useAlerts();
+  const { flatTree, loadCategories } = useNewsCategories();
 
   const [currentPage, setCurrentPage] = useState(1);
+  /** Category filter (feature 014); null = all categories */
+  const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AlertInfo | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const dateLocale = language === 'pt' ? 'pt-BR' : 'en-US';
 
-  const reload = () => loadAlerts({ page: currentPage, pageSize: PAGE_SIZE });
+  const reload = () => loadAlerts({ page: currentPage, pageSize: PAGE_SIZE, categoryId: categoryFilter });
 
   useEffect(() => {
-    loadAlerts({ page: currentPage, pageSize: PAGE_SIZE });
-  }, [currentPage, loadAlerts]);
+    loadAlerts({ page: currentPage, pageSize: PAGE_SIZE, categoryId: categoryFilter });
+  }, [currentPage, categoryFilter, loadAlerts]);
+
+  useEffect(() => {
+    loadCategories().catch(() => toast.error(t('alerts.categoriesLoadFailed')));
+  }, [loadCategories, t]);
+
+  const changeCategoryFilter = (value: string) => {
+    setCategoryFilter(value ? Number(value) : null);
+    setCurrentPage(1);
+  };
 
   const formatDate = (date?: string | null) => {
     if (!date) return '—';
@@ -136,6 +150,26 @@ export function AlertListPage() {
 
       <Card>
         <CardContent className="p-0 md:p-0">
+          {/* Category filter */}
+          <div className="flex flex-col gap-2 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:gap-3">
+            <label htmlFor="alert-category-filter" className="text-sm font-semibold text-foreground">
+              {t('alerts.filterCategory')}
+            </label>
+            <select
+              id="alert-category-filter"
+              value={categoryFilter ?? ''}
+              onChange={(e) => changeCategoryFilter(e.target.value)}
+              className={cn(selectClass, 'sm:max-w-xs')}
+            >
+              <option value="">{t('alerts.filterAllCategories')}</option>
+              {flatTree.map((c) => (
+                <option key={c.categoryId} value={c.categoryId}>
+                  {`${'\u00A0\u00A0'.repeat(c.depth)}${c.depth > 0 ? '└ ' : ''}${c.title}`}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {loading && !alerts && (
             <StateBlock icon={<Loader2 className="animate-spin" />} title={t('alerts.loading')} />
           )}
@@ -150,7 +184,19 @@ export function AlertListPage() {
             />
           )}
 
-          {!error && alerts && alerts.items.length === 0 && (
+          {!error && alerts && alerts.items.length === 0 && categoryFilter !== null && (
+            <StateBlock
+              icon={<BellRing />}
+              title={t('alerts.noAlertsInCategory')}
+              action={
+                <Button variant="secondary" onClick={() => changeCategoryFilter('')}>
+                  {t('alerts.clearCategoryFilter')}
+                </Button>
+              }
+            />
+          )}
+
+          {!error && alerts && alerts.items.length === 0 && categoryFilter === null && (
             <StateBlock
               icon={<BellRing />}
               title={t('alerts.noAlerts')}
@@ -167,10 +213,11 @@ export function AlertListPage() {
           {!error && alerts && alerts.items.length > 0 && (
             <>
               <div className={cn('overflow-x-auto transition-opacity', loading && 'opacity-60')}>
-                <table className="w-full min-w-[760px] text-left">
+                <table className="w-full min-w-[880px] text-left">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-sm font-semibold text-muted-foreground">
                       <th scope="col" className="px-5 py-3">{t('alerts.tableAlert')}</th>
+                      <th scope="col" className="px-5 py-3">{t('alerts.tableCategory')}</th>
                       <th scope="col" className="px-5 py-3">{t('alerts.tableKind')}</th>
                       <th scope="col" className="px-5 py-3">{t('alerts.tableTarget')}</th>
                       <th scope="col" className="px-5 py-3">{t('alerts.tableStatus')}</th>
@@ -199,6 +246,15 @@ export function AlertListPage() {
                               )}
                             </div>
                           </div>
+                        </td>
+                        <td className="max-w-[12rem] px-5 py-4 text-sm">
+                          {alert.category ? (
+                            <span className="inline-flex max-w-full items-center rounded-full border border-border bg-muted/40 px-2.5 py-0.5 font-medium text-foreground">
+                              <span className="truncate">{alert.category.title}</span>
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">{t('alerts.noCategory')}</span>
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-sm text-foreground">
                           {kindLabels[alert.kind] ?? '—'}

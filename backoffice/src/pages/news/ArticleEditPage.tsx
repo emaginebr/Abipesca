@@ -101,6 +101,8 @@ interface FormState {
   alertMessage: string;
   alertIcon: string;
   alertColor: string;
+  /** Category of the alert (feature 014); follows the article's category until the editor changes it */
+  alertCategoryId: number | null;
 }
 
 /** Alert message pre-filled from the title (single line, at most ALERT_MESSAGE_MAX characters). */
@@ -121,6 +123,7 @@ const EMPTY_FORM: FormState = {
   alertMessage: '',
   alertIcon: DEFAULT_ALERT_ICON,
   alertColor: DEFAULT_ALERT_COLOR,
+  alertCategoryId: null,
 };
 
 function formFromArticle(article: ArticleInfo): FormState {
@@ -142,6 +145,7 @@ function formFromArticle(article: ArticleInfo): FormState {
     alertMessage: article.alert?.message ?? alertMessageFromTitle(article.title),
     alertIcon: article.alert?.icon ?? DEFAULT_ALERT_ICON,
     alertColor: article.alert?.color ?? DEFAULT_ALERT_COLOR,
+    alertCategoryId: article.alert ? article.alert.categoryId ?? null : article.category?.categoryId ?? null,
   };
 }
 
@@ -177,6 +181,8 @@ export function ArticleEditPage() {
   const { language } = useLanguage();
   const [alertErrors, setAlertErrors] = useState<AlertFieldErrors>({});
   const alertMessageEditedRef = useRef(false);
+  /** The alert category was changed by hand: it stops following the article's category. */
+  const alertCategoryEditedRef = useRef(false);
 
   // AI (hidden when the backend reports it disabled)
   const { status: aiStatus, refresh: refreshAiStatus } = useAiStatus();
@@ -220,6 +226,8 @@ export function ArticleEditPage() {
       setForm(formFromArticle(loaded));
       // A saved alert keeps its own message; otherwise it follows the title until edited by hand.
       alertMessageEditedRef.current = Boolean(loaded.alert);
+      // Same for the alert category: a saved alert keeps it, otherwise it follows the article's category.
+      alertCategoryEditedRef.current = Boolean(loaded.alert);
     } catch (err) {
       setLoadError(getApiErrorMessage(err, t, 'articles.failedToLoadArticle'));
     } finally {
@@ -465,10 +473,29 @@ export function ArticleEditPage() {
     if (next !== form.alertMessage) setForm((prev) => ({ ...prev, alertMessage: next }));
   }, [form.title, form.alertEnabled, form.alertMessage, alertSent]);
 
+  // Keeps the alert category in sync with the article's category until the editor changes it by hand.
+  useEffect(() => {
+    if (alertCategoryEditedRef.current || alertSent) return;
+    if (form.alertCategoryId !== form.categoryId) setForm((prev) => ({ ...prev, alertCategoryId: prev.categoryId }));
+  }, [form.categoryId, form.alertCategoryId, alertSent]);
+
+  const setAlertCategory = (value: string) => {
+    alertCategoryEditedRef.current = true;
+    setField('alertCategoryId', value ? Number(value) : null);
+    setAlertErrors((prev) => ({ ...prev, categoryId: undefined }));
+  };
+
   const buildAlertPayload = (): ArticleAlertInput | null => {
-    if (alertSent) return { message: alertSent.message, icon: alertSent.icon, color: alertSent.color };
+    if (alertSent) {
+      return { message: alertSent.message, icon: alertSent.icon, color: alertSent.color, categoryId: alertSent.categoryId ?? null };
+    }
     if (!form.alertEnabled) return null;
-    return { message: form.alertMessage.trim(), icon: form.alertIcon, color: form.alertColor };
+    return {
+      message: form.alertMessage.trim(),
+      icon: form.alertIcon,
+      color: form.alertColor,
+      categoryId: form.alertCategoryId,
+    };
   };
 
   const handleSave = async (publish: boolean) => {
@@ -1004,6 +1031,35 @@ export function ArticleEditPage() {
                               </p>
                             ))}
                           </div>
+                          <div>
+                            <label htmlFor="article-alert-category" className={labelClass}>
+                              {t('alerts.fieldCategory')}
+                            </label>
+                            <select
+                              id="article-alert-category"
+                              value={form.alertCategoryId ?? ''}
+                              onChange={(e) => setAlertCategory(e.target.value)}
+                              aria-invalid={Boolean(alertErrors.categoryId)}
+                              aria-describedby="article-alert-category-hint"
+                              className={cn(inputClass(Boolean(alertErrors.categoryId)), 'cursor-pointer')}
+                            >
+                              <option value="">{t('alerts.noCategory')}</option>
+                              {flatTree.map((c) => (
+                                <option key={c.categoryId} value={c.categoryId}>
+                                  {`${'\u00A0\u00A0'.repeat(c.depth)}${c.depth > 0 ? '└ ' : ''}${c.title}`}
+                                </option>
+                              ))}
+                            </select>
+                            <p id="article-alert-category-hint" className={cn(hintClass, 'mt-1.5')}>
+                              {t('articleAlert.categoryHint')}
+                            </p>
+                            {alertErrors.categoryId?.map((m) => (
+                              <p key={m} className="mt-1 flex items-center gap-1.5 text-xs font-medium text-destructive" role="alert">
+                                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                {m}
+                              </p>
+                            ))}
+                          </div>
                           <AlertIconColorPicker
                             icon={form.alertIcon}
                             color={form.alertColor}
@@ -1011,6 +1067,7 @@ export function ArticleEditPage() {
                             onColorChange={(value) => { setField('alertColor', value); setAlertErrors((p) => ({ ...p, color: undefined })); }}
                             message={form.alertMessage}
                             kind={AlertKind.Article}
+                            categoryTitle={flatTree.find((c) => c.categoryId === form.alertCategoryId)?.title ?? null}
                             iconError={alertErrors.icon?.[0] ?? null}
                             colorError={alertErrors.color?.[0] ?? null}
                           />

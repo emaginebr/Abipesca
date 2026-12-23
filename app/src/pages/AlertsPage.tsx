@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CheckCheck } from 'lucide-react';
 import { AlertItem } from '../components/alerts/AlertItem';
 import { PushPrompt } from '../components/alerts/PushPrompt';
 import { Button } from '../components/Button';
+import { Chip } from '../components/Chip';
 import { Eyebrow } from '../components/Eyebrow';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { StateMessage } from '../components/StateMessage';
 import { useAlerts } from '../hooks/useAlerts';
+import { buildCategoryChips, filterByCategory } from '../utils/alertCategories';
 
 const AlertsSkeleton = () => (
   <ul aria-hidden="true" className="m-0 flex list-none flex-col gap-2.5 px-[18px] pt-3">
@@ -28,15 +30,29 @@ const AlertsSkeleton = () => (
 /**
  * Alerts tab (prototype `ScreenAlerts`, specs/013-member-alerts US1/US2/US4): "Seus alertas." header,
  * push invite, list with colored icon, kind, "novo" marker and relative time, "Marcar tudo como lido";
- * loading, empty, error and offline (last list saved) states.
+ * loading, empty, error and offline (last list saved) states. Feature 014: category chips ("Todos" +
+ * categories present in the loaded list, also over the offline cache) filter the list on the client;
+ * "Marcar tudo como lido" still marks every alert.
  */
 export const AlertsPage = () => {
   const { t } = useTranslation();
   const { alerts, unreadCount, loaded, loading, error, fromCache, savedAt, markingRead, loadAlerts, markAllRead } = useAlerts();
+  // "Todos" (null) selected every time the tab opens
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
 
   useEffect(() => {
     void loadAlerts();
   }, [loadAlerts]);
+
+  const categoryChips = useMemo(() => buildCategoryChips(alerts), [alerts]);
+  // The selected category vanished from the list (refresh/expired alerts): fall back to "Todos"
+  const activeCategoryId =
+    selectedCategoryId !== null && categoryChips.some((c) => c.categoryId === selectedCategoryId) ? selectedCategoryId : null;
+  const visibleAlerts = useMemo(() => filterByCategory(alerts, activeCategoryId), [alerts, activeCategoryId]);
+
+  useEffect(() => {
+    if (selectedCategoryId !== null && activeCategoryId === null) setSelectedCategoryId(null);
+  }, [selectedCategoryId, activeCategoryId]);
 
   const onMarkAllRead = async () => {
     const ok = await markAllRead();
@@ -59,6 +75,24 @@ export const AlertsPage = () => {
           </div>
         </div>
       </section>
+
+      {loaded && categoryChips.length > 0 ? (
+        <div role="group" aria-label={t('alerts.filterLabel')} className="conecta-rail flex gap-2 overflow-x-auto px-[18px] pb-3">
+          <Chip active={activeCategoryId === null} pressed={activeCategoryId === null} onClick={() => setSelectedCategoryId(null)}>
+            {t('alerts.filterAll')}
+          </Chip>
+          {categoryChips.map((c) => (
+            <Chip
+              key={c.categoryId}
+              active={activeCategoryId === c.categoryId}
+              pressed={activeCategoryId === c.categoryId}
+              onClick={() => setSelectedCategoryId(c.categoryId)}
+            >
+              {c.title}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
 
       <PushPrompt />
 
@@ -108,9 +142,15 @@ export const AlertsPage = () => {
           </div>
         ) : null}
 
-        {loaded && alerts.length > 0 ? (
+        {loaded && alerts.length > 0 && visibleAlerts.length === 0 ? (
+          <div className="mt-4">
+            <StateMessage title={t('alerts.emptyCategoryTitle')} illustration="illustrations/illust-fish-single.webp" />
+          </div>
+        ) : null}
+
+        {loaded && visibleAlerts.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-2.5 px-[18px] pt-3">
-            {alerts.map((alert) => (
+            {visibleAlerts.map((alert) => (
               <li key={alert.alertId}>
                 <AlertItem alert={alert} />
               </li>

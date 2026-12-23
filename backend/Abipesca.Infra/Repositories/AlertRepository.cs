@@ -20,7 +20,7 @@ public class AlertRepository : IAlertRepository<Alert>
     }
 
     private IQueryable<Alert> WithDetails(IQueryable<Alert> query) =>
-        query.Include(a => a.Author).Include(a => a.Article);
+        query.Include(a => a.Author).Include(a => a.Article).Include(a => a.Category);
 
     public Task<Alert?> GetByIdAsync(long alertId) =>
         WithDetails(_context.Alerts).FirstOrDefaultAsync(a => a.AlertId == alertId);
@@ -28,9 +28,11 @@ public class AlertRepository : IAlertRepository<Alert>
     public Task<Alert?> GetByArticleAsync(long articleId) =>
         WithDetails(_context.Alerts).FirstOrDefaultAsync(a => a.ArticleId == articleId && a.Source == AlertSource.Article);
 
-    public async Task<(List<Alert> Items, int Total)> SearchAsync(int page, int pageSize)
+    public async Task<(List<Alert> Items, int Total)> SearchAsync(int page, int pageSize, long? categoryId = null)
     {
         var query = _context.Alerts.AsNoTracking();
+        if (categoryId != null)
+            query = query.Where(a => a.CategoryId == categoryId);
         var total = await query.CountAsync();
         var items = await WithDetails(query)
             // Pending alerts (no published_at) first: they are the most recent intent of the editor.
@@ -49,6 +51,7 @@ public class AlertRepository : IAlertRepository<Alert>
         var total = await query.CountAsync();
         var items = await query
             .Include(a => a.Article).ThenInclude(a => a!.Roles)
+            .Include(a => a.Category)
             .OrderByDescending(a => a.PublishedAt).ThenByDescending(a => a.AlertId)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .AsSplitQuery()

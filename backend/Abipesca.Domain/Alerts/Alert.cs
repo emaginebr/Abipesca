@@ -41,6 +41,8 @@ public class Alert
     public string Color { get; set; } = string.Empty;
     public long? ArticleId { get; set; }
     public string? ExternalUrl { get; set; }
+    /// <summary>Optional news category (classification in the app); set to null when the category is deleted.</summary>
+    public long? CategoryId { get; set; }
     public AlertStatus Status { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime? PushSentAt { get; set; }
@@ -49,6 +51,7 @@ public class Alert
     public DateTime UpdatedAt { get; set; }
 
     public Article? Article { get; set; }
+    public Category? Category { get; set; }
     public User? Author { get; set; }
 
     public bool IsPending => Status == AlertStatus.Pending;

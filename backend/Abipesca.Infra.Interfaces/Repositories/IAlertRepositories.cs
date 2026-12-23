@@ -10,7 +10,7 @@ public interface IAlertRepository<TAlert> where TAlert : class
     Task<TAlert?> GetByArticleAsync(long articleId);
 
     /// <summary>Editor list (any status): newest first (published_at, then created_at). Author and article loaded.</summary>
-    Task<(List<TAlert> Items, int Total)> SearchAsync(int page, int pageSize);
+    Task<(List<TAlert> Items, int Total)> SearchAsync(int page, int pageSize, long? categoryId = null);
 
     /// <summary>Member feed: published alerts with published_at in [since, now], newest first. Article (with roles) loaded.</summary>
     Task<(List<TAlert> Items, int Total)> SearchPublishedAsync(DateTime since, DateTime now, int page, int pageSize);

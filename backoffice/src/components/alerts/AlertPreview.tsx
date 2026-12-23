@@ -35,14 +35,17 @@ interface AlertPreviewProps {
   message: string;
   icon: string;
   color: string;
+  /** Category title (feature 014); when set it is the colored label and the kind follows in gray */
+  categoryTitle?: string | null;
 }
 
 /**
  * Live preview of an alert inside a miniature "Alertas" screen of the app Conecta
- * (design/prototipo-conecta, screens-conta.jsx): white card, tinted icon tile, kind label in the
- * alert color, message in Poppins, relative time. Clickable kinds show the affordance the app shows.
+ * (design/prototipo-conecta, screens-conta.jsx): white card, tinted icon tile, category (or kind)
+ * label in the alert color, message in Poppins, relative time. Clickable kinds show the affordance
+ * the app shows.
  */
-export function AlertPreview({ kind, message, icon, color }: AlertPreviewProps) {
+export function AlertPreview({ kind, message, icon, color, categoryTitle = null }: AlertPreviewProps) {
   const { t } = useTranslation(ADMIN_NAMESPACE);
   const { hex } = alertVisual(icon, color);
   const kindLabel =
@@ -69,10 +72,21 @@ export function AlertPreview({ kind, message, icon, color }: AlertPreviewProps) 
         >
           <AlertBadge icon={icon} color={color} />
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center gap-2">
-              <span className="font-display text-[10px] font-bold uppercase tracking-[0.08em]" style={{ color: hex }}>
-                {kindLabel}
-              </span>
+            <div className="mb-1 flex min-w-0 items-center gap-2">
+              {categoryTitle ? (
+                <>
+                  <span className="truncate font-display text-[10px] font-bold uppercase tracking-[0.08em]" style={{ color: hex }}>
+                    {categoryTitle}
+                  </span>
+                  <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.08em] text-[#6B7280]">
+                    {kindLabel}
+                  </span>
+                </>
+              ) : (
+                <span className="font-display text-[10px] font-bold uppercase tracking-[0.08em]" style={{ color: hex }}>
+                  {kindLabel}
+                </span>
+              )}
               <span className="h-1.5 w-1.5 rounded-full bg-[#FFC72C]" aria-hidden="true" />
             </div>
             <p
